@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Qwen4-35B-A3B本地部署：24GB显卡到底够不够？ | zhaokefei.com</title><meta name="description" content="24GB显卡跑Qwen4-35B-A3B真4bit：显存怎么分、四套配置、部署命令、1M上下文为什么本地跑不了。"><style>body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:820px;margin:0 auto;padding:24px 18px 60px;line-height:1.85;color:#1a1a1a;background:#fff}nav{display:flex;gap:18px;padding:12px 0;border-bottom:1px solid #eee;margin-bottom:28px}nav a{color:#333;text-decoration:none;font-weight:600}h1{font-size:30px;line-height:1.35}h2{font-size:21px;margin-top:36px}pre{background:#111;color:#eee;padding:16px;border-radius:10px;overflow-x:auto;font-size:13px;line-height:1.6}.meta{color:#888;font-size:14px}.card{border:1px solid #eee;border-radius:14px;padding:20px;margin:18px 0}.card a{color:#0b57d0;text-decoration:none;font-size:20px;font-weight:700}footer{margin-top:50px;color:#999;font-size:14px;border-top:1px solid #eee;padding-top:16px}</style></head><body>
-<nav><a href="/">AI前沿</a><a href="/blog/">文章</a><a href="/about.html">关于</a></nav>
+<nav><a href="/">AI观察站</a><a href="/blog/">文章</a><a href="/about.html">关于</a></nav>
 <p class="meta">2026-12-14 · 本地部署</p>
 <p>Qwen4-35B-A3B本地部署：24GB显卡到底够不够？一篇说清</p>
 <p>先给结论，不绕弯子：</p>
@@ -101,4 +101,4 @@
 <p>Can a 3060 12GB run true Q4? Layer offloading should work in theory, but there is no complete true-Q4 speed test yet. Do not apply 2-bit numbers to Q4.</p>
 <p>Bottom line: 24GB is the sweet spot for local Qwen4-35B-A3B. Pick UD-IQ4_XS, keep Engram on disk, set MTP n=2, and a consumer GPU delivers 130+ tok/s.</p>
 <p>Source: https://developer.aliyun.com/article/1794945</p>
-<footer>zhaokefei.com · AI前沿记录</footer></body></html>
+<footer>zhaokefei.com · AI观察站记录</footer></body></html>
