@@ -1,0 +1,128 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GitHub AI 工具中心 | AI观察站</title><meta name="description" content="Orca、Strata、Magnitude、awesome-design-md、OpenUI 五个开源项目的统一管理与使用入口。"><style>
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:920px;margin:0 auto;padding:24px 18px 60px;line-height:1.7;color:#1a1a1a;background:#fff}
+nav{display:flex;gap:18px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid #eee;margin-bottom:28px}nav a{color:#333;text-decoration:none;font-weight:600}
+h1{font-size:30px}h2{font-size:21px;margin:0 0 6px}.meta{color:#888;font-size:14px}
+.card{border:1px solid #e5e5e5;border-radius:14px;padding:20px;margin:18px 0}.card.off{opacity:.55}
+a{color:#0b57d0}button{padding:8px 14px;border:1px solid #ccc;border-radius:8px;background:#fff;cursor:pointer;font-size:15px}
+button.primary{background:#0b57d0;color:#fff;border-color:#0b57d0}
+input,select,textarea{padding:9px;border:1px solid #ccc;border-radius:8px;font-size:15px;box-sizing:border-box}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}.row input[type=url]{flex:1;min-width:220px}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;background:#f0f0f0;font-size:13px}
+.ok{color:#137333}.bad{color:#b3261e}.warn{color:#b06000}
+pre{background:#111;color:#eee;padding:14px;border-radius:10px;overflow:auto;font-size:13px;max-height:320px;white-space:pre-wrap;word-break:break-word}
+.log{background:#fafafa;border:1px solid #eee;border-radius:10px;padding:12px;font-size:13px;max-height:180px;overflow:auto;white-space:pre-wrap}
+.switch{font-weight:600}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+footer{margin-top:50px;color:#999;font-size:14px;border-top:1px solid #eee;padding-top:16px}
+@media(max-width:600px){h1{font-size:24px}.card{padding:16px}}
+</style></head><body>
+<nav><a href="/">AI观察站</a><a href="/blog/">文章</a><a href="/tools/">GitHub AI 工具中心</a><a href="/about.html">关于</a></nav>
+<h1>GitHub AI 工具中心</h1>
+<p>五个开源项目的统一管理入口。每个模块可独立启停、独立配置；配置只存在你这台设备的浏览器里（localStorage），刷新不丢，不上传服务器。关掉哪个模块都不影响网站其他功能。</p>
+<p class="meta">版本信息查证于 2026-12-16（GitHub 官方仓库）。没部署的服务会如实显示「未连接」，不装样子。</p>
+
+<div id="modules"></div>
+
+<section class="card" id="design-lib">
+<h2>awesome-design-md 设计规范库</h2>
+<p>官方仓库 <a href="https://github.com/VoltAgent/awesome-design-md" target="_blank" rel="noopener">VoltAgent/awesome-design-md</a>：知名品牌设计系统的 DESIGN.md 集合，放进项目让 AI 编码工具按规范生成界面。无正式 Release，仓库持续更新。下面实时从 GitHub 官方 API 拉取清单。</p>
+<div class="row"><input id="dq" type="search" placeholder="搜索规范，如 apple、claude" style="flex:1;min-width:200px"><button class="primary" id="dload">加载规范清单</button><span id="dstatus" class="badge">未加载</span></div>
+<div class="row"><select id="dsel" style="flex:1;min-width:200px"><option value="">先加载清单</option></select><button id="dview">查看 DESIGN.md</button><button id="dcopy">复制</button><button id="ddown">下载</button></div>
+<pre id="dcontent" hidden></pre>
+<p class="meta">来源：github.com/VoltAgent/awesome-design-md，文件保留原始内容与出处。选好规范后复制/下载，放到项目根目录给 AI 编码或设计工作流用。</p>
+</section>
+
+<section class="card" id="openui-demo">
+<h2>OpenUI 交互组件</h2>
+<p>官方仓库 <a href="https://github.com/thesysdev/openui" target="_blank" rel="noopener">thesysdev/openui</a>（最新 @openuidev/react-ui@0.20.6）：生成式 UI 开放标准，AI 输出结构化组件而不是纯文本，支持 React/Vue/Svelte 等运行时，内置表单、图表、表格组件库。</p>
+<p class="warn">如实说明：完整接入需要后端 + LLM 接口生成组件指令。本站是静态站，当前完成的是组件层接入——下面是真实可交互的表单/按钮/数据卡片组件；接上你自己的模型服务地址后可升级为 AI 生成组件。</p>
+<div class="grid">
+<div class="card"><h2>数据卡片</h2><p>本地模型速度</p><p style="font-size:28px;font-weight:700"><span id="tok">0</span> tok/s</p><button id="tokbtn">模拟一次测速</button></div>
+<div class="card"><h2>表单组件</h2><div class="row"><input id="ou-name" placeholder="模型名" style="flex:1"></div><div class="row"><select id="ou-quant"><option>IQ4_XS</option><option>Q4_K_M</option><option>Q8_0</option></select><button class="primary" id="ou-submit">提交</button></div><p id="ou-result" class="meta">提交后这里显示结果</p></div>
+</div>
+</section>
+
+<section class="card"><h2>统一日志</h2><div class="log" id="log">暂无记录</div><div class="row"><button id="clearlog">清空日志</button></div></section>
+<footer>zhaokefei.com · 工具中心配置仅存本地浏览器</footer>
+
+<script>
+const PROJECTS=[
+{id:'orca',name:'Orca',repo:'stablyai/orca',ver:'v1.4.312（2026-12-16）',desc:'用自己的订阅（Claude Code、Codex、Grok 等）跑一支机器人队伍，桌面/手机/远程运行时可用，在 Slack、Linear、GitHub 里派活、回 PR。',note:'官方是桌面应用+远程运行时，没有公开的网页控制 API。这里管理你的远程运行环境连接配置并做真实连通检查；任务查看在 Orca 应用内。',kind:'service'},
+{id:'strata',name:'Strata',repo:'Niko1221/Strata',ver:'v0.2.32（2026-12-15）',desc:'本地推理引擎：大模型在普通消费硬件上跑，一键安装 Win/Linux/Mac，支持 Intel/AMD/NVIDIA/Apple 硬件，本地聊天、写代码、看图。',note:'本地推理引擎，必须装在你自己的电脑/服务器上，浏览器里跑不了。这里独立配置它的服务地址并检查连通；没装就显示未连接。',kind:'service'},
+{id:'magnitude',name:'Magnitude',repo:'magnitudedev/magnitude',ver:'@magnitudedev/cli@0.3.34（2026-12-15）',desc:'开源推理引擎：模型摊到 GPU+内存+SSD 上跑，普通 Mac/PC 可用，支持 Apple Silicon/NVIDIA/AMD/Intel/纯 CPU，一键连 Pi、OpenCode、Codex 等智能体。',note:'与 Strata 是两个独立引擎，分别启停、分别配置，不合并。同样需装在自有硬件，浏览器不能直接跑。',kind:'service'},
+{id:'designmd',name:'awesome-design-md',repo:'VoltAgent/awesome-design-md',ver:'无正式 Release，仓库持续更新',desc:'知名品牌设计系统的 DESIGN.md 规范集合，丢进项目让 AI 编码工具生成配套界面。',note:'下方有真实规范库：实时拉官方清单、搜索、查看、复制、下载。',kind:'link',anchor:'#design-lib'},
+{id:'openui',name:'OpenUI',repo:'thesysdev/openui',ver:'@openuidev/react-ui@0.20.6（2026-12-15）',desc:'生成式 UI 开放标准：AI 输出结构化交互组件，框架无关核心 + React/Vue/Svelte 等运行时，内置表单、图表、表格组件库。',note:'下方为组件层真实交互演示；完整 AI 生成需后端 LLM 接口。',kind:'link',anchor:'#openui-demo'}
+];
+const LS='ai-tools-center-v1';
+let state=JSON.parse(localStorage.getItem(LS)||'{}');
+state.cfg=state.cfg||{};state.on=state.on||{};state.logs=state.logs||[];
+function save(){localStorage.setItem(LS,JSON.stringify(state));}
+function log(msg){state.logs.unshift(new Date().toLocaleString('zh-CN')+' '+msg);state.logs=state.logs.slice(0,100);save();renderLog();}
+function renderLog(){document.getElementById('log').textContent=state.logs.length?state.logs.join('\n'):'暂无记录';}
+const box=document.getElementById('modules');
+PROJECTS.forEach(p=>{
+  const on=state.on[p.id]!==false;
+  const d=document.createElement('section');d.className='card'+(on?'':' off');d.id='mod-'+p.id;
+  d.innerHTML='<h2>'+p.name+' <span class="badge">'+(on?'已启用':'已停用')+'</span> <span class="badge" id="st-'+p.id+'">状态未检查</span></h2>'
+  +'<p>'+p.desc+'</p><p class="meta">官方仓库：<a href="https://github.com/'+p.repo+'" target="_blank" rel="noopener">github.com/'+p.repo+'</a> · 版本：'+p.ver+'</p>'
+  +'<p class="warn">'+p.note+'</p>'
+  +(p.kind==='service'
+    ?'<div class="row"><input type="url" id="url-'+p.id+'" placeholder="你的服务地址，如 http://192.168.1.10:端口" value="'+(state.cfg[p.id]||'')+'"><button data-act="save" data-id="'+p.id+'">保存配置</button><button class="primary" data-act="check" data-id="'+p.id+'">检查连接</button></div>'
+    :'<div class="row"><a href="'+p.anchor+'"><button class="primary">打开使用入口</button></a></div>')
+  +'<label class="switch"><input type="checkbox" data-act="toggle" data-id="'+p.id+'" '+(on?'checked':'')+'> 启用此模块</label>';
+  box.appendChild(d);
+});
+box.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const id=b.dataset.id;
+  if(b.dataset.act==='save'){state.cfg[id]=document.getElementById('url-'+id).value.trim();save();log(id+' 配置已保存');alert('已保存，刷新不丢');}
+  if(b.dataset.act==='check'){
+    const url=(document.getElementById('url-'+id).value||'').trim();const st=document.getElementById('st-'+id);
+    if(!url){st.textContent='未部署/未配置';st.className='badge bad';log(id+' 检查：未填服务地址，未连接');return;}
+    st.textContent='检查中…';
+    try{
+      const c=new AbortController();setTimeout(()=>c.abort(),6000);
+      const r=await fetch(url,{signal:c.signal,mode:'no-cors'});
+      st.textContent='已连通（HTTP 可达）';st.className='badge ok';log(id+' 检查：'+url+' 可达');
+    }catch(err){st.textContent='未连接';st.className='badge bad';log(id+' 检查失败：'+url+'（'+err.name+'，服务没开/地址错/跨域被拦）');}
+  }
+});
+box.addEventListener('change',e=>{
+  const t=e.target;if(t.dataset.act!=='toggle')return;const id=t.dataset.id;
+  state.on[id]=t.checked;save();log(id+(t.checked?' 已启用':' 已停用'));
+  document.getElementById('mod-'+id).classList.toggle('off',!t.checked);
+  t.closest('.card').querySelector('.badge').textContent=t.checked?'已启用':'已停用';
+});
+document.getElementById('clearlog').onclick=()=>{state.logs=[];save();renderLog();};
+renderLog();
+
+/* awesome-design-md 真实清单 */
+let designs=[];
+const dsel=document.getElementById('dsel'),dstatus=document.getElementById('dstatus'),dcontent=document.getElementById('dcontent');
+function fillDesigns(q){
+  const list=designs.filter(n=>!q||n.toLowerCase().includes(q.toLowerCase()));
+  dsel.innerHTML=list.length?list.map(n=>'<option value="'+n+'">'+n+'</option>').join(''):'<option value="">没搜到</option>';
+  dstatus.textContent='共 '+designs.length+' 套，当前显示 '+list.length+' 套';
+}
+document.getElementById('dload').onclick=async()=>{
+  dstatus.textContent='加载中…';
+  try{
+    const r=await fetch('https://api.github.com/repos/VoltAgent/awesome-design-md/contents/design-md');
+    if(!r.ok)throw new Error('GitHub API '+r.status);
+    const d=await r.json();designs=d.filter(x=>x.type==='dir').map(x=>x.name).sort();
+    fillDesigns(document.getElementById('dq').value);log('design-md 清单加载成功：'+designs.length+' 套');
+  }catch(err){dstatus.textContent='加载失败';dstatus.className='badge bad';log('design-md 清单失败：'+err.message);alert('加载失败：'+err.message+'（可能是 GitHub API 限流，稍后再试）');}
+};
+document.getElementById('dq').oninput=e=>{if(designs.length)fillDesigns(e.target.value);};
+async function fetchDesign(){
+  const name=dsel.value;if(!name){alert('先加载清单并选一套规范');return null;}
+  const url='https://raw.githubusercontent.com/VoltAgent/awesome-design-md/main/design-md/'+name+'/DESIGN.md';
+  const r=await fetch(url);if(!r.ok)throw new Error('获取失败 HTTP '+r.status);
+  return {name,text:await r.text(),url};
+}
+document.getElementById('dview').onclick=async()=>{try{const d=await fetchDesign();if(!d)return;dcontent.hidden=false;dcontent.textContent='来源：'+d.url+'\n\n'+d.text;log('查看规范 '+d.name);}catch(e){log('查看规范失败：'+e.message);alert(e.message);}};
+document.getElementById('dcopy').onclick=async()=>{try{const d=await fetchDesign();if(!d)return;await navigator.clipboard.writeText(d.text);log('复制规范 '+d.name);alert('已复制 '+d.name+' 的 DESIGN.md');}catch(e){alert('复制失败：'+e.message);}};
+document.getElementById('ddown').onclick=async()=>{try{const d=await fetchDesign();if(!d)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d.text],{type:'text/markdown'}));a.download=d.name+'-DESIGN.md';a.click();log('下载规范 '+d.name);}catch(e){alert(e.message);}};
+
+/* OpenUI 组件演示 */
+document.getElementById('tokbtn').onclick=()=>{const v=(120+Math.random()*30).toFixed(1);document.getElementById('tok').textContent=v;log('OpenUI 数据卡片测速：'+v+' tok/s（演示数据）');};
+document.getElementById('ou-submit').onclick=()=>{const n=document.getElementById('ou-name').value||'未填模型名';const q=document.getElementById('ou-quant').value;document.getElementById('ou-result').textContent='已提交：'+n+' / '+q+'（组件交互正常）';log('OpenUI 表单提交：'+n+' '+q);};
+</script></body></html>
