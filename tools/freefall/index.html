@@ -1,0 +1,66 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Freefall：Skydive免费开源平替 | AI观察站</title><meta name="description" content="Freefall整理：语音+看屏幕自动点击输入，Mac官方版、Windows作者移植版直达下载，配置要求和评论区反馈说清楚。"><style>
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:920px;margin:0 auto;padding:24px 18px 60px;line-height:1.7;color:#1a1a1a;background:#fff}
+nav{display:flex;gap:18px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid #eee;margin-bottom:28px}nav a{color:#333;text-decoration:none;font-weight:600}
+h1{font-size:30px}h2{font-size:22px;margin:34px 0 6px}h3{font-size:18px;margin:0 0 4px}.meta{color:#888;font-size:14px}
+.card{border:1px solid #e5e5e5;border-radius:14px;padding:18px 20px;margin:14px 0}
+a{color:#0b57d0}button{padding:10px 16px;border:1px solid #0b57d0;border-radius:8px;background:#0b57d0;color:#fff;cursor:pointer;font-size:15px;margin:4px 6px 4px 0}
+button.alt{background:#fff;color:#0b57d0}
+.warn{color:#b06000}.badge{display:inline-block;padding:2px 10px;border-radius:20px;background:#f0f0f0;font-size:13px}
+footer{margin-top:50px;color:#999;font-size:14px;border-top:1px solid #eee;padding-top:16px}
+@media(max-width:600px){h1{font-size:24px}.card{padding:16px}}
+</style></head><body>
+<nav><a href="/">AI观察站</a><a href="/blog/">文章</a><a href="/tools/">GitHub AI 工具中心</a><a href="/about.html">关于</a></nav>
+<h1>Freefall：Skydive免费开源平替</h1>
+<p>一句话：你说话，它看屏幕，自己点鼠标、打字干活。Skydive火了之后出来的免费开源平替，本地跑不用Token。</p>
+<p class="meta">整理于 2026-12-20 · 来源：零度解说抖音视频（2026-12-19）及评论区、上游仓库核对</p>
+
+<h2>先分清三个版本，别下错</h2>
+<section class="card"><h3>Mac版 = 官方正版</h3>
+<p>Freefall上游是 <a href="https://github.com/walidboulanouar/freefall" target="_blank" rel="noopener">walidboulanouar/freefall</a>，MIT开源，官网 <a href="https://freefall.run/" target="_blank" rel="noopener">freefall.run</a>。官方只出Mac版。</p></section>
+<section class="card"><h3>Windows版 = 作者移植预览，非官方</h3>
+<p>零度解说自己移植的 <a href="https://github.com/lingdujieshuo/freefall-windows" target="_blank" rel="noopener">lingdujieshuo/freefall-windows</a>，是预览版，不是上游官方出的。能用，但成熟度按预览版看待。</p></section>
+<section class="card"><h3>安卓版 ≠ Freefall</h3>
+<p class="warn">视频里提的安卓是第三方 Joyride，不是Freefall，而且需要ChatGPT Pro，国内基本用不了，别指望安卓版。</p></section>
+
+<h2>它能干什么</h2>
+<section class="card">
+<p>语音下指令 + 看屏幕理解界面，自动点击、输入、操作软件。几种模式：</p>
+<p>· <b>演练模式</b>：先演示一遍给你看，不真动手<br>
+· <b>指引模式</b>：一步步指给你，你自己点<br>
+· <b>后台模式</b>：它在后台自己干<br>
+· <b>接管模式</b>：你随时接过来自己操作</p>
+<p>安全刹车：连按两下 <b>Esc</b> 立刻停止。发送、删除、付款这类要紧动作，它会先问你确认，不会自己乱发乱删乱付。</p>
+</section>
+
+<h2>下载（直达官方/作者仓库）</h2>
+<p class="meta">安装包不放在本站仓库里：Mac包约144MB，超过GitHub单文件100MB限制；Win包约60MB也不适合塞仓库。下面按钮直达官方/作者发布页下载，文件来源清楚、也永远是对应版本。</p>
+<section class="card"><h3>Mac官方版</h3>
+<p>要求：macOS 14以上 + Apple芯片（M系列）。界面是英文。没签名，首次打开会被拦，去「系统设置 → 隐私与安全性」点「仍要打开」。</p>
+<p><a href="https://github.com/walidboulanouar/freefall/releases/latest/download/Freefall-macOS.dmg"><button>下载 Mac 版 Freefall-macOS.dmg</button></a></p></section>
+<section class="card"><h3>Windows作者版 v0.2.8</h3>
+<p>要求：Windows 10 2004以上 / Windows 11，x64。没签名，杀毒软件可能拦，确认来源是作者仓库后放行。</p>
+<p><a href="https://github.com/lingdujieshuo/freefall-windows/releases/download/v0.2.8/Freefall_0.2.8_x64-setup.exe"><button>下载 Windows 版安装包</button></a>
+<a href="https://github.com/lingdujieshuo/freefall-windows/releases" target="_blank" rel="noopener"><button class="alt">免安装版 / 最新版入口</button></a></p></section>
+<section class="card"><h3>官网与出处</h3>
+<p><a href="https://freefall.run/" target="_blank" rel="noopener"><button class="alt">官网 freefall.run</button></a>
+<a href="https://github.com/walidboulanouar/freefall" target="_blank" rel="noopener"><button class="alt">上游仓库</button></a>
+<a href="https://www.freedidi.com/26372.html" target="_blank" rel="noopener"><button class="alt">零度解说配套帖</button></a></p></section>
+
+<h2>配置要求：本体不大，模型吃配置</h2>
+<section class="card">
+<p>软件本体不大。本地免Token的前提是：另外下载视觉大模型（看屏幕）+ Whisper语音模型（听你说话），都在自己电脑上跑，所以不耗Token。</p>
+<p>演示机配置是 RTX 4090 24GB显存 + 64GB内存。低配、没独显的电脑跑本地模型会卡，别拿办公本硬跑还怪软件。</p>
+<p>也可以接云端模型，那就需要API Key、按量耗Token了。「无需Token」只限本地跑，别理解成全免费无门槛。</p>
+</section>
+
+<h2>评论区真实反馈</h2>
+<section class="card">
+<p>· 有人说卡，低配机器明显<br>
+· Windows版有人录屏报错<br>
+· 安卓版国内不能用<br>
+· 整体还不成熟，预览版心态试，别拿它干要紧活</p>
+<p>结论：值得收藏试玩，Mac官方版最正，Win版是作者移植预览。真要日常干活，等它再成熟几版。</p>
+</section>
+
+<footer>zhaokefei.com · Freefall整理，下载直达官方/作者仓库</footer>
+</body></html>
