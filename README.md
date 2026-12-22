@@ -26,11 +26,14 @@
 | `tools/douyin/index.html` | 抖音 AI 收藏整理（含页内搜索、分类横滑筛选、精简/展开切换） |
 | `tools/pojia/index.html` | 破甲与逆向工具目录（含页内搜索、分类筛选、精简/展开切换） |
 | `blog/index.html` | 文章列表（中文实测 + 折叠的 2026 年 5 月英文往期归档，支持实时搜索） |
+| `roundtable/index.html` | **AI 圆桌计划网页版**（密码门禁、中英双语、30 条尖锐问题、四方并发对抗 + 仲裁拍板、手机/电脑双适配） |
+| `api/roundtable.js` | **圆桌 Serverless 后端**（Vercel Functions，内置原版完整提示词规矩与 1 主 + 多备 API 自动故障轮换） |
 | `data/tools.json` | **主工具库数据**（改这一处，首页精选、工具库、首页搜索同步更新） |
 | `data/site-index.json` | **跨目录检索索引**（收录抖音收藏、破甲目录、文章，供首页和工具库通搜） |
 | `assets/site.js` | 全站公共逻辑（路径兼容、双视图渲染、星标收藏、多词搜索、快捷键、目录页增强） |
 | `style.css` | 全站统一样式表（响应式布局与亮色编辑风设计令牌） |
-| `sitemap.xml` | 搜索引擎站点地图（新增独立页面时顺手补一行） |
+| `vercel.json` | Vercel 函数配置（声明 `api/*.js` 最大超时时间 `maxDuration: 60`） |
+| `sitemap.xml` | 搜索引擎站点地图（新增公开独立页面时顺手补一行；`/roundtable/` 为私人门禁页带 `noindex`，不进 sitemap） |
 
 ---
 
@@ -212,3 +215,50 @@ git push origin main
   - Release 页面：https://github.com/zkf19637952857-bit/ai-nav/releases/tag/roundtable-archive
   - 直链下载：https://github.com/zkf19637952857-bit/ai-nav/raw/roundtable-archive/ai-roundtable-setup.exe
   - SHA-256：`362409c9991fa5c398bb338b1c543ae2438abd7d7235c142214f87f415262617`
+
+---
+
+## 五、AI 圆桌计划网页版（`/roundtable/` & `/api/roundtable.js`）维护交接（给 Muse）
+
+圆桌计划网页版部署在 `zhaokefei.com/roundtable/`，后端走 Vercel Serverless Function `api/roundtable.js`（**完全不占用站长的新加坡 VPN 服务器**）。
+
+### 1. 原版规矩红线（不要删改）
+`api/roundtable.js` 100% 保留了站长原版桌面端的核心规则：
+- **四角色对抗**：`claude`（风险审计官）、`gemini`（反方挑战者）、`grok`（执行工程师，替换原版 DeepSeek）、`gpt`（方案架构师）。
+- **输入分类与防幻觉铁律**：身份/能力/无效输入/`<8字` 走短答；正常问题走 1000～1500 字独立深度推演，末尾强制输出 `## 💬 说人话`（英文模式为 `## 💬 In Plain English`）。
+- **战略仲裁者（Phase 2）**：8 段严格结构，强制四选一拍板（`✔ EXECUTE` / `⚠ CAUTION` / `❌ HOLD` / `❗ UNKNOWN`），禁止和稀泥，以 `会议结束。` 收尾；若未选 GPT 且所选角色全部失败，自动回退用 GPT 回答并由 GPT 仲裁。
+
+### 2. 多道 API 轮换架构（1 主 + 多备自动切换）
+每个角色均内置**零 Key 免配置 1 主 + 2 备真实不同大模型轮换池**（开箱即用，任何一路限流 `429`、超时或报错会自动秒切下一路）。
+当你在 Vercel 环境变量里填入下方任意免费/公益站 Key 后，后端会**自动把真闭源旗舰模型提为主线路**，而把内置免 Key 池保留为第 2/3 道兜底备线，永不断粮。
+
+### 3. 需要 Muse 配合的日常签到与 Vercel 环境变量清单
+
+#### A. 建议 Muse 每日自动签到 / 维护的免费额度站（实测存活）
+1. **Coarena（强烈推荐，免签到每日自动刷新）**：`https://coarena.ai`
+   - 每天北京时间 08:00 自动重置 **\$5 免费额度**（30 RPM），原生支持 **`gpt-6-3-astra`** 与 `deepseek-v4-1-flash-1017`。注册拿一个 API Key 填进 Vercel 即可长期白嫖最新 GPT-6.3。
+2. **AnyRouter 公益站（每日签到领 Claude / GPT 额度）**：`https://anyrouter.top`
+   - Muse 定时每日签到保活，拿到的 Key 填进 `ANYROUTER_API_KEY`，`claude` 角色会自动优先走真 Claude Sonnet。
+3. **AgentRouter 公益站（每日签到备用）**：`https://agentrouter.org`
+   - 作为 Claude 与 GPT 的第二道公益站备线，填进 `AGENTROUTER_API_KEY`。
+4. **Google AI Studio 官方免费层（免签到长期有效）**：`https://aistudio.google.com/apikey`
+   - 申请一个免费 Gemini API Key 填进 `GEMINI_API_KEY`，`gemini` 角色自动走官方 `gemini-3.8-flash`。
+5. **Pollinations 免费层（免签到领 Grok 4.7 Key）**：`https://enter.pollinations.ai/keys`
+   - 免费生成一把 API Key 填进 `POLLINATIONS_API_KEY`，`grok` 角色自动优先走 **`x-ai/grok-4.7`**，同时为 `gpt` 提供 `openai/gpt-6.2-astra` 免费备线。
+
+#### B. Vercel 环境变量对照表（在 Vercel 项目 `Settings → Environment Variables` 配置）
+
+| 变量名 | 作用 | 不填时的默认行为 |
+| --- | --- | --- |
+| `ROUNDTABLE_PIN` | `/roundtable/` 访问门禁密码 | 默认 `8360`（取自站长车牌号数字） |
+| `COARENA_API_KEY` | GPT-6.3 Astra 主力免费源（`https://coarena.ai/api/v1`） | 自动退回免 Key `gpt-oss-120b` + 备线轮换 |
+| `ANYROUTER_API_KEY` | Claude 公益站主力源（`https://anyrouter.top/v1`） | 自动退回 `AGENTROUTER` 或免 Key 550B 轮换 |
+| `AGENTROUTER_API_KEY` | Claude / GPT 第二公益站备线（`https://agentrouter.org/v1`） | 自动退回免 Key 轮换池 |
+| `GEMINI_API_KEY` | Gemini 官方免费层（Google AI Studio） | 自动退回免 Key 多模态 `Qwen3-VL 30B` + 备线轮换 |
+| `POLLINATIONS_API_KEY` | Grok 4.7 免费源（`https://gen.pollinations.ai/v1`） | 自动退回免 Key `Reflection Beam` + 备线轮换 |
+| `GROK_API_KEY` | Grok 官方源（`https://api.x.ai/v1`，或用下方 `GROK_PRIMARY_*` 接公益站） | 自动退回 `POLLINATIONS` 或免 Key 轮换池 |
+| `OPENROUTER_API_KEY` / `LLM7_API_KEY` | 可选统一兜底路由（支持四家全部最新模型） | 不启用 |
+| `CLAUDE_PRIMARY_URL` / `CLAUDE_PRIMARY_KEY` / `CLAUDE_PRIMARY_MODEL` | 任意新公益站自定义覆盖 Claude 第一顺位（其余角色同理：`GEMINI_PRIMARY_*`、`GROK_PRIMARY_*`、`GPT_PRIMARY_*`） | 不启用 |
+
+> 修改 Vercel 环境变量后，触发一次 Redeploy（或推送一次提交）即可生效，无需改动任何代码；站长也可以直接在 `/roundtable/` 右上角「线路」按钮里临时填入自定义 `Base URL + Key + Model`。
+

@@ -1,5 +1,25 @@
 [
   {
+    "id": "roundtable",
+    "title": "AI 圆桌计划（网页版）",
+    "subtitle": "四方对抗推演 + 战略仲裁者拍板",
+    "category": "desktop",
+    "categoryLabel": "效率与桌面",
+    "featured": true,
+    "date": "2026-12-22",
+    "tags": [
+      { "label": "自研复活", "tone": "accent" },
+      { "label": "四模型对抗", "tone": "ok" },
+      { "label": "中英双语", "tone": "info" }
+    ],
+    "summary": "把旧版桌面圆桌计划完整搬上网页：Claude、Gemini、Grok、GPT 四角色独立找漏洞与对抗推演，最后由战略仲裁者四选一拍板说人话，内置主备多路 API 自动轮换。",
+    "note": "站长自用版，已设访问密码门禁；桌面旧版安装包仍保留在 GitHub Releases 归档。",
+    "actions": [
+      { "label": "进入圆桌指挥中心", "href": "/roundtable/", "primary": true },
+      { "label": "桌面旧版归档", "href": "https://github.com/zkf19637952857-bit/ai-nav/releases/tag/roundtable-archive", "external": true }
+    ]
+  },
+  {
     "id": "freefall",
     "title": "Freefall",
     "subtitle": "Skydive 免费开源平替",
