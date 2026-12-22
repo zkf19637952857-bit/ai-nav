@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>给Muse弄个复活包 | AI观察站</title>
+  <meta name="description" content="每天自动备份Muse记忆到Google Drive，账号出问题新助手接上就能干活。">
+  <link rel="stylesheet" href="/ai-nav/style.css">
+  <link rel="icon" href="/ai-nav/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a href="/ai-nav/" class="brand"><span class="brand-mark"></span>AI观察站</a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="/ai-nav/">首页</a>
+        <a href="/ai-nav/tools/">工具库</a>
+        <a href="/ai-nav/blog/" class="active">文章</a>
+        <a href="/ai-nav/about.html">关于</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <article class="article-wrap">
+<a href="/ai-nav/blog/" class="article-back">← 返回文章列表</a>
+<h1>给Muse弄个「复活包」：账号出问题，记忆别丢</h1>
+<p class="meta">2026-12-14 · AI观察站</p>
+<p>用久了的AI助手，最值钱的不是模型，是它记住的东西：你的偏好、工作习惯、文件、定时任务。账号一旦出问题，这些全没了，新账号从零再养一遍，费时又费心。</p>
+<p>解决办法不复杂：提前做一个「复活包」，每天自动备份到自己的云盘。账号真出问题，新助手连上云盘读一遍，就能接着干活。</p>
+<h2>第一步：连上Google Drive</h2>
+<p>在Muse的连接器里授权Google Drive，新建一个文件夹，名字就叫「Muse 复活包」。备份放在自己云盘里，主动权在自己手里。</p>
+<h2>第二步：让它每天自动备份</h2>
+<p>把下面这段发给你的Muse，它自己会设好：</p>
+<pre>从今天开始，每天凌晨零点自动备份我的记忆、个人偏好、工作文档、项目文件、每日定时任务、服务配置和恢复手册，打包为 rescue-YYYY-MM-DD.tar.gz，上传到 Google Drive 的「Muse 复活包」文件夹。不备份密码、Cookie、Token、密钥等敏感文件。检查备份完整性和上传结果，失败及时通知我。保留备份历史，不覆盖旧文件。</pre>
+<p>注意三条：不备份密码和密钥，安全；保留历史版本，某天备份坏了还有昨天的；失败要通知，别悄悄断了都不知道。</p>
+<h2>第三步：真出事了怎么复活</h2>
+<p>新账号重新绑定同一个Google Drive，把这段发给新Muse：</p>
+<pre>从 Google Drive 的「Muse 复活包」文件夹获取最新备份包。先读恢复手册，再恢复记忆、个人偏好和工作文档，然后重建服务环境，最后由我重新授权登录。不覆盖新记忆，不直接运行旧脚本，不修改密码，不自动开启已暂停任务，不擅自发布内容和付款。恢复后逐项报告结果。</pre>
+<p>顺序记住：先存储，再服务，最后登录。登录授权必须自己重新来，不能靠备份包蒙混。</p>
+<h2>说句实话</h2>
+<p>复活包救的是记忆和文件，救不了账号本身。定时任务、已连接的服务，恢复后都要逐项核对、重新授权。但比起从零开始，这已经省了九成力气。工作积累握在自己手里，别等出事才想起来。</p>
+<p class="meta">方法来源：X上公开分享的Muse备份思路，本文为整理改写。</p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand"><strong>AI观察站</strong> · zhaokefei.com · 一个普通人对 AI 前沿的长期观察与收藏</div>
+      <div class="footer-links">
+        <a href="/ai-nav/tools/">工具库</a>
+        <a href="/ai-nav/blog/">文章</a>
+        <a href="/ai-nav/about.html">关于</a>
+        <a href="/ai-nav/contact.html">联系</a>
+        <a href="/ai-nav/privacy-policy.html">隐私政策</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

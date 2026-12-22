@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Qwen4-35B-A3B本地部署：24GB显卡到底够不够？ | AI观察站</title>
+  <meta name="description" content="24GB显卡跑Qwen4-35B-A3B真4bit：显存怎么分、四套配置、部署命令、1M上下文为什么本地跑不了。">
+  <link rel="stylesheet" href="/ai-nav/style.css">
+  <link rel="icon" href="/ai-nav/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a href="/ai-nav/" class="brand"><span class="brand-mark"></span>AI观察站</a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="/ai-nav/">首页</a>
+        <a href="/ai-nav/tools/">工具库</a>
+        <a href="/ai-nav/blog/" class="active">文章</a>
+        <a href="/ai-nav/about.html">关于</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <article class="article-wrap">
+<a href="/ai-nav/blog/" class="article-back">← 返回文章列表</a>
+<p class="meta">2026-12-14 · 本地部署</p>
+<p>Qwen4-35B-A3B本地部署：24GB显卡到底够不够？一篇说清</p>
+<p>先给结论，不绕弯子：</p>
+<p>24GB显卡够用，而且跑得很快。选对版本，速度能到每秒131到138个字左右。日常聊天、写代码、处理长文档都流畅。</p>
+<p>但有一个上限：上下文，也就是模型一次能记住的对话长度，本地用64K到128K最合适。想在24GB显卡上硬跑1M上下文，不现实，能启动也会慢到没法用。</p>
+<p>下面一条一条拆开说。</p>
+<h2>一、先搞懂这个模型为什么特殊</h2>
+<p>Qwen4-35B-A3B是2026年12月4日开源的模型，能看文字、图片、视频，官方说上下文最长1,048,576个token。token你可以理解成模型处理文字的最小单位，大约一个汉字或半个英文单词算一个。</p>
+<p>它的名字里35B是主干参数量，A3B是每次回答问题时真正干活的参数量。</p>
+<p>打个比方：这是一家有256个专家的公司，每次来一个问题，只叫8个路由专家加1个共享专家出来干活。主干一共35B参数，每次实际激活约3.8B。所以它算得快，不像传统大模型那样每个参数都要参与计算。</p>
+<p>它的40层网络里，30层用线性注意力，记性是固定大小，只占63MiB，不随对话变长而膨胀；只有10层用稀疏注意力，会随上下文增长吃显存。这就是它能把上下文做长的原因。</p>
+<p>但它还有一个大包袱：外挂的Engram嵌入表，约20.5B参数。你可以把它理解成一本巨大的字典，模型查词的时候翻一下。加上MTP草稿头，也就是提前猜下一个字的部件，完整参数约56B。</p>
+<p>所以账要这么算：干活的算力按3B级小模型算，存东西的空间按56B级大模型算。分不清这两笔账，就会买错显卡。</p>
+<h2>二、24GB显存到底装了什么</h2>
+<p>很多人只看模型文件多大，这是错的。要拆成四块：</p>
+<p>第一块，主干权重UD-IQ4_XS，20.5GB。UD-IQ4_XS是4bit量化版本，量化就是把模型压缩，精度损失很小，体积小很多。这一块必须常驻显存，躲不掉。</p>
+<p>第二块，Engram字典表，11.5GB。这一块不用常驻显存，放在NVMe固态硬盘里就行，模型每生成一个字，只去硬盘读16行，大约1.4KB。读得少，所以不拖速度。</p>
+<p>第三块，视觉编码器，0.9GB，就是看图片视频的部件。只聊文字不用它，可以卸载到内存，省出近1GB显存。</p>
+<p>第四块，上下文缓存。128K上下文，用Q8_0量化压缩后约1.6GB。上下文越长，这块越大。</p>
+<p>加起来算：20.5加1.6等于22.1GB，再加显卡系统本身0.5到1GB开销，24GB刚好够，处在安全线内。</p>
+<p>量化版本怎么选，记住一句：24GB显卡首选UD-IQ4_XS。不要选UD-Q4_K_M，它有23.7GB；更不要选UD-Q4_K_XL，24.7GB直接超了。UD-IQ4_XS省出的3.2GB空间，正好留给上下文，不然聊几句就爆显存。</p>
+<h2>三、四套配置，按需求选</h2>
+<p>精度优先，适合日常问答、写代码、轻量智能体任务：<br>用UD-IQ4_XS，驻留20.5GB，上下文64K，速度每秒131到138个token。</p>
+<p>长文优先，适合解析长篇技术文档、整理会议纪要：<br>用UD-IQ3_XXS，这是3bit版本，驻留17.2GB，上下文128K，速度约每秒127个token。精度略降，换更长上下文。</p>
+<p>极限上下文，适合本地查隐私文档、超大文本离线分析：<br>用UD-IQ2_XXS，这是2bit版本，驻留11.9GB，上下文256K到500K，速度每秒71个token以上。精度降得明显，但能塞下超长文本。</p>
+<p>不推荐：<br>UD-Q4_K_M，驻留23.7GB，上下文只能8K以内，速度每秒69到72个token。显存被占满，专家只能频繁在显存和内存之间搬来搬去，又慢又浪费。</p>
+<h2>四、12GB显卡为什么也能跑</h2>
+<p>有开发者实测过：RTX 3060 12GB加32GB内存，跑UD-IQ2_XXS，在显存里留2.8GB放最常用的热点专家，其余专家放内存，速度从每秒37个token涨到71个，262K上下文内几乎不掉速。</p>
+<p>原理就是前面说的：每次只叫9个专家干活，把常用的留在显存，不常用的放内存，现用现取。</p>
+<p>但必须说清：那是2bit版本，不是真Q4。网上拿这个速度宣传3060能跑满血Q4的，是偷换概念。想跑真Q4，32GB系统内存是底线，少了就装不下、跑不动。</p>
+<h2>五、实际部署命令</h2>
+<p>llama.cpp是本地跑模型的开源工具，主线已经支持Qwen4。编译好之后，一条命令就能启动服务：</p>
+<pre><code>./llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --spec-type draft-mtp --spec-draft-n-max 2 -c 65536 -ctk q8_0 -ctv q8_0 --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 --host 0.0.0.0 --port 8080</code></pre>
+<p>逐个翻译参数：</p>
+<p>--load-mode mmap和--lazy-mode on：字典表不一次性全塞进内存，放在硬盘按需读，省内存，启动也快。</p>
+<p>-ot per_layer_token_embd=CPU：把字典表锁定在硬盘和内存一侧，不许它挤占显存。</p>
+<p>--spec-type draft-mtp和--spec-draft-n-max 2：开启提前猜字功能，一次多猜2个，猜对了就省时间，实测约1.3倍提速。猜3个或4个反而变慢，因为猜错的概率变高。</p>
+<p>-c 65536：上下文设为64K。想扩到128K，改成131072。</p>
+<p>-ctk q8_0和-ctv q8_0：上下文缓存压缩到8bit，64K时约占0.8GB。</p>
+<p>启动后，本地8080端口就是标准接口，各种聊天客户端、编程工具都能连。</p>
+<h2>六、1M上下文为什么本地跑不了</h2>
+<p>上下文缓存有多吃显存？FP16精度下，每个token约25KiB。换算一下：128K上下文压缩后约1.6GB，256K约3.2GB，1M上下文即便压缩也要12.5GB。</p>
+<p>24GB显卡扣掉20.5GB权重，只剩约3.5GB。硬开1M，缓存装不下，只能把大量专家赶出显存放到内存，生成速度断崖式下跌，降到每秒个位数。能启动，但没法用。</p>
+<p>所以日常把上下文控制在128K以内，是最务实的选择。真遇到超长文档，再想别的办法。</p>
+<h2>七、不同显卡速度对比</h2>
+<p>RTX 3060 12GB，跑2bit版加专家缓存：每秒71个token。<br>24GB级显卡，跑真Q4版UD-IQ4_XS，开专家缓存：每秒131到138个token。<br>24GB级显卡，跑真Q4版，关专家缓存：每秒69到72个token。<br>RTX 5090 32GB，跑UD-Q4_K_XL：每秒224个token。<br>数据中心H200 141GB，跑未压缩版：单请求每秒330个token。</p>
+<p>看明白了吗：这种模型拼的不是算力，是显存带宽，也就是数据搬运速度。专家缓存开不开，速度差一倍。</p>
+<h2>八、买硬件的建议</h2>
+<p>已经有24GB显卡的，比如3090、4090：不用升级。UD-IQ4_XS覆盖64K到128K本地任务完全够。</p>
+<p>准备新买的：预算有限选24GB显卡，跑UD-IQ4_XS；重度长文本、复杂智能体任务，直接上32GB的5090，跑UD-Q4_K_XL，上下文128K到256K；企业高并发，或者非要在本地跑1M上下文，48GB显存起步。</p>
+<h2>九、常见问题</h2>
+<p>问：24GB显卡真的一点跑不了1M上下文吗？<br>答：能启动，速度降到个位数，没实用价值。日常上限控制在128K。</p>
+<p>问：为什么部署命令要加lazy-mode？<br>答：字典表有20.5B参数，但每个字只查极小一部分。懒加载让它留在硬盘按需读，不用启动时把十几GB全塞进内存，省空间，冷启动也快。</p>
+<p>问：3060 12GB到底能不能跑真Q4？<br>答：分层卸载理论上能，专家一部分放显存一部分放内存，但目前没有真Q4的完整实测速度。2bit的速度不能套到真Q4头上。</p>
+<p>总结一句：24GB是本地部署Qwen4-35B-A3B的甜点门槛。选对UD-IQ4_XS，字典表留硬盘，提前猜字开n=2，消费级显卡就能跑出每秒130个token以上的流畅体验。</p>
+<p>原文链接：https://developer.aliyun.com/article/1794945</p>
+<hr style="margin:48px 0;border:none;border-top:1px solid #eee">
+<p class="meta">English version</p>
+<p>Qwen4-35B-A3B local deployment: Is a 24GB GPU enough? Full breakdown</p>
+<p>Short answer: Yes. A 24GB GPU runs the true 4-bit UD-IQ4_XS smoothly at 131–138 tok/s with expert caching enabled. A 64K–128K context is the practical local limit. A full 1M context will start, but it will be too slow to use.</p>
+<h2>1. Why a 35B model needs a 56B memory budget</h2>
+<p>Qwen4-35B-A3B was open-sourced on Dec 4, 2026 under Apache-2.0. It handles text, images and video, with a native 1,048,576-token context.</p>
+<p>Think of it as a company with 256 experts. Each token calls only 8 routed experts plus 1 shared expert. The backbone is about 35B parameters, but only about 3.8B activate per token. That is why it computes fast.</p>
+<p>Of its 40 layers, 30 use linear attention with a fixed 63MiB state. Only 10 layers use sparse attention and grow with context.</p>
+<p>The catch is the external Engram embedding table: about 20.5B parameters, like a giant dictionary the model flips through. With the MTP draft head, total parameters reach about 56B.</p>
+<p>So budget it this way: compute like a 3B model, storage like a 56B model. Mix those up and you buy the wrong GPU.</p>
+<h2>2. What actually fills 24GB of VRAM</h2>
+<p>Main weights, UD-IQ4_XS: 20.5GB. This 4-bit quantized version must stay in VRAM.</p>
+<p>Engram table, IQ4_NL: 11.5GB. It does not need VRAM. Keep it on NVMe SSD; each token reads only 16 rows, about 1.4KB.</p>
+<p>Vision encoder, BF16: 0.9GB. Text-only work can offload it to RAM.</p>
+<p>KV cache at 128K context, Q8_0: about 1.6GB.</p>
+<p>Resident total: 20.5 + 1.6 = 22.1GB, plus 0.5–1GB CUDA overhead. That fits 24GB with a small safety margin.</p>
+<p>Quantization rule: on 24GB, choose UD-IQ4_XS. Avoid UD-Q4_K_M at 23.7GB and UD-Q4_K_XL at 24.7GB. The 3.2GB you save is the buffer that keeps 64K–128K context from running out of VRAM.</p>
+<h2>3. Four practical configurations</h2>
+<p>Best quality: UD-IQ4_XS, 20.5GB resident, 64K context, 131–138 tok/s. Daily chat, coding, light agent work.</p>
+<p>Long documents: UD-IQ3_XXS, 17.2GB resident, 128K context, about 127 tok/s. Slight quality loss for longer context.</p>
+<p>Extreme context: UD-IQ2_XXS, 11.9GB resident, 256K–500K context, 71+ tok/s. Clear quality loss, huge context.</p>
+<p>Not recommended: UD-Q4_K_M, 23.7GB resident, 8K context or less, 69–72 tok/s. VRAM is full, experts keep swapping, poor value.</p>
+<h2>4. Why a 12GB GPU can run it too</h2>
+<p>One developer ran UD-IQ2_XXS on an RTX 3060 12GB with 32GB RAM, keeping a 2.8GB hot-expert cache in VRAM and the rest in RAM. Speed rose from 37 to 71 tok/s, with almost no drop at 262K context.</p>
+<p>But be clear: that is 2-bit, not true Q4. Using that speed to claim a 3060 runs full Q4 is misleading. For true Q4, 32GB system RAM is the floor.</p>
+<h2>5. Deployment command</h2>
+<p>llama.cpp mainline already supports Qwen4. One command starts the server:</p>
+<pre><code>./llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --spec-type draft-mtp --spec-draft-n-max 2 -c 65536 -ctk q8_0 -ctv q8_0 --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 --host 0.0.0.0 --port 8080</code></pre>
+<p>What the flags mean:<br>mmap + lazy-mode: keep the dictionary table on disk, read on demand.<br>-ot per_layer_token_embd=CPU: keep the table out of VRAM.<br>draft-mtp with n-max 2: guess 2 tokens ahead, about 1.3x faster. Guessing 3 or 4 backfires.<br>-c 65536: 64K context. Use 131072 for 128K.<br>Q8_0 KV cache: about 0.8GB at 64K.</p>
+<p>Port 8080 then serves a standard OpenAI-compatible API.</p>
+<h2>6. Why 1M context does not work locally</h2>
+<p>KV cache costs about 25KiB per token in FP16. At Q8_0: 128K is about 1.6GB, 256K about 3.2GB, and 1M still needs 12.5GB.</p>
+<p>A 24GB GPU has only about 3.5GB left after the 20.5GB weights. Forcing 1M pushes most experts out of VRAM into RAM, and speed collapses to single digits. It starts, but it is unusable. Keep local context at 128K or below.</p>
+<h2>7. Speed across GPUs</h2>
+<p>RTX 3060 12GB, 2-bit with expert cache: 71 tok/s.<br>24GB GPU, true Q4 UD-IQ4_XS, expert cache on: 131–138 tok/s.<br>24GB GPU, true Q4, expert cache off: 69–72 tok/s.<br>RTX 5090 32GB, UD-Q4_K_XL: 224 tok/s.<br>H200 141GB, BF16: 330 tok/s single request.</p>
+<p>Lesson: MoE inference is limited by VRAM bandwidth, not raw compute. Expert caching alone doubles speed.</p>
+<h2>8. Buying advice</h2>
+<p>Already own a 24GB GPU like a 3090 or 4090? No upgrade needed for 64K–128K local work.</p>
+<p>Buying new: 24GB on a budget for UD-IQ4_XS; RTX 5090 32GB for heavy long-context and agent work at 128K–256K; 48GB or more for enterprise concurrency or local 1M production.</p>
+<h2>9. FAQ</h2>
+<p>Can 24GB run 1M context at all? It starts, then drops to single-digit tok/s. Not practical.</p>
+<p>Why lazy-mode? The 20.5B table is barely touched per token. Lazy loading keeps it on disk instead of stuffing 10+GB into RAM at startup.</p>
+<p>Can a 3060 12GB run true Q4? Layer offloading should work in theory, but there is no complete true-Q4 speed test yet. Do not apply 2-bit numbers to Q4.</p>
+<p>Bottom line: 24GB is the sweet spot for local Qwen4-35B-A3B. Pick UD-IQ4_XS, keep Engram on disk, set MTP n=2, and a consumer GPU delivers 130+ tok/s.</p>
+<p>Source: https://developer.aliyun.com/article/1794945</p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand"><strong>AI观察站</strong> · zhaokefei.com · 一个普通人对 AI 前沿的长期观察与收藏</div>
+      <div class="footer-links">
+        <a href="/ai-nav/tools/">工具库</a>
+        <a href="/ai-nav/blog/">文章</a>
+        <a href="/ai-nav/about.html">关于</a>
+        <a href="/ai-nav/contact.html">联系</a>
+        <a href="/ai-nav/privacy-policy.html">隐私政策</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

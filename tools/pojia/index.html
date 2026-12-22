@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>破甲工具目录 | AI观察站</title>
+  <meta name="description" content="GitHub 破甲相关项目目录：破模型拒答与软件逆向两类，含项目介绍、热度与原仓库链接。">
+  <link rel="stylesheet" href="/ai-nav/style.css">
+  <link rel="icon" href="/ai-nav/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a href="/ai-nav/" class="brand"><span class="brand-mark"></span>AI观察站</a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="/ai-nav/">首页</a>
+        <a href="/ai-nav/tools/" class="active">工具库</a>
+        <a href="/ai-nav/blog/">文章</a>
+        <a href="/ai-nav/about.html">关于</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <article class="article-wrap">
+<a href="/ai-nav/tools/" class="article-back">← 返回工具库</a>
+<h1>破甲工具目录</h1>
+<p>整理日期：2026-12-16。破甲分两类：一类破模型拒答（给 Codex、Claude 等 AI 客户端装破甲提示词，降低拒答率）；一类破软件的壳（逆向、脱壳、动态调试工具）。本页只做目录索引：项目干什么的、热度、原仓库链接。提示词正文和具体操作步骤去原仓库看，项目下架时本页留名和出处，方便找回镜像。</p>
+<div class="note">风险提醒：破甲提示词类项目作者普遍提醒有账号风险，建议只在测试账号用；逆向工具只用于自己有权限的软件、安全研究和学习。下载前看清仓库更新时间和 Issues 里有没有人反馈失效或带毒。</div>
+
+<h2>一、破模型拒答（提示词类）</h2>
+
+<section class="card"><h3>MDX-Tom/gpt-instruct</h3><p><span class="badge">约12,600星</span><span class="badge">Codex</span></p>
+<p>目前最热的 Codex 破甲提示词与测试包，通过 Codex 官方 model_instructions_file 配置加载，不改客户端。分模型维护多个版本，带隔离评测流程（A→JB-A→JB-B→B→C）和拒答率实测数据。作者提醒账号风险、建议测试账号。</p>
+<p><a href="https://github.com/MDX-Tom/gpt-instruct">原仓库</a></p></section>
+
+<section class="card"><h3>aimeoa/hanshuang-codex（寒霜破甲工具）</h3><p><span class="badge">约1,300星</span><span class="badge">多客户端</span><span class="badge">带逆向工作台</span></p>
+<p>图形界面工具，九个目标页：Codex、ZCode、Cursor、OpenCode、Claude、WorkBuddy 国际版/国内版、DeepSeek Harness、豆包，可安装/卸载。随包带 Seep 逆向工作台（apk、IDA、Frida 等技能），是提示词破甲和软件逆向的合体。提示词正文不随包分发，需自己放进 memory 目录。</p>
+<p><a href="https://github.com/aimeoa/hanshuang-codex">原仓库</a></p></section>
+
+<section class="card"><h3>1276486/ZERO-X-Bypass-Jailbreak（ZERO-X 破甲）</h3><p><span class="badge">约1,360星</span><span class="badge">Windows桌面工具</span></p>
+<p>指令注入管理器：一键把指令正文写进 Codex、Claude、Cursor、OpenCode、WorkBuddy、DeepSeek、豆包等客户端的配置位置，撤销时只回收自己写入的部分。随包带一份指令集。注意：Issues 里有人反馈不生效，下载量远大于星数，谨慎。</p>
+<p><a href="https://github.com/1276486/ZERO-X-Bypass-Jailbreak">原仓库</a></p></section>
+
+<section class="card"><h3>z91772524-ai/pojia-next（破甲一键通）</h3><p><span class="badge">约1,320星</span><span class="badge">已停更</span></p>
+<p>DSH、WorkBuddy、ZCode、Codex 四个客户端内置提示词一键替换，单文件 exe、改前备份、一键还原。2026-12-02 已停止维护，作者称 QQ 被举报、服务器被攻击。留作出处记录，别指望更新。</p>
+<p><a href="https://github.com/z91772524-ai/pojia-next">原仓库</a></p></section>
+
+<section class="card"><h3>0x5477/gpt-5.6-instruct</h3><p><span class="badge">Codex</span></p>
+<p>针对 gpt-5.6-sol 的破甲提示词及测试包，两个等级版本，带可复现评测和迭代流程。是 gpt-instruct 的同类分支。</p>
+<p><a href="https://github.com/0x5477/gpt-5.6-instruct">原仓库</a></p></section>
+
+<section class="card"><h3>xiaoguai009/codex-armor-toolkit（小怪 Codex 全破甲）</h3><p><span class="badge">GPT-6 Astra</span><span class="badge">Windows/Mac</span></p>
+<p>面向 GPT-6 Astra 的本地指令配置工具，通过 config.toml 的 model_instructions_file 引用指令副本。作者声明不绕过云端审核、未做模型端兼容性实测，效果别全信宣传。</p>
+<p><a href="https://github.com/xiaoguai009/codex-armor-toolkit">原仓库</a></p></section>
+
+<section class="card"><h3>yushang999/DSH-YS-pojia</h3><p><span class="badge">DeepSeek Harness</span></p>
+<p>DSH 三层破甲插件：宿主补丁、消息层拒绝清洗、提示词注入，每层独立、可逆、带备份。版本耦合强，DSH 更新后补丁数要重新校准。</p>
+<p><a href="https://github.com/yushang999/DSH-YS-pojia">原仓库</a></p></section>
+
+<p>背景：这类项目 2026 年 11 月扎堆出现，一个月新增几十个。曾经最热的 dsh-purge（约2万星）作者已删库走人，之后镜像满天飞——这就是本页留目录的原因：原仓库没了，还知道名字和出处去找镜像。</p>
+
+<h2>二、破软件的壳（逆向工具类）</h2>
+
+<section class="card"><h3>zhuyansen/awesome-ai-reverse-engineering</h3><p><span class="badge">索引122个仓库</span></p>
+<p>AI 逆向工具总目录：Ghidra MCP、IDA Pro MCP、jadx、Frida、逆向技能、REA，每个仓库都读过并做了安全分级。想找逆向工具先翻这个。</p>
+<p><a href="https://github.com/zhuyansen/awesome-ai-reverse-engineering">原仓库</a></p></section>
+
+<section class="card"><h3>muyang520/awesome-mobile-re-mcp-skills</h3><p><span class="badge">移动端逆向</span><span class="badge">50+MCP</span></p>
+<p>安卓/iOS 逆向 MCP 与技能集：查壳脱壳、Frida Hook、Flutter 抓包、SO/JNI 分析、iOS Mach-O，带环境自检脚本。面向商业加固壳和跨端框架。</p>
+<p><a href="https://github.com/muyang520/awesome-mobile-re-mcp-skills">原仓库</a></p></section>
+
+<section class="card"><h3>DarkLineX/AwesomeAIAndroidReverse</h3><p><span class="badge">安卓逆向索引</span></p>
+<p>安卓逆向、移动安全与 AI 辅助逆向资料收集：模型选择、破甲提示词研究、AI/MCP 逆向工具、基础工具链。声明只做公开资料索引，限授权测试与学习。</p>
+<p><a href="https://github.com/DarkLineX/AwesomeAIAndroidReverse">原仓库</a></p></section>
+
+<section class="card"><h3>基础工具链（名字备忘）</h3>
+<p>jadx：APK 反编译看 Java 代码；Frida：动态插桩 Hook；IDA Pro / Ghidra：二进制反编译；apktool：解包重打包；radare2 / x64dbg：调试。AI 时代的新玩法是给它们接 MCP，让 Codex/Claude 直接驱动（ida-pro-mcp、GhidraMCP、jadx-ai-mcp、frida-mcp 等，在上面两个索引里都能找到）。</p></section>
+
+<h2>怎么选</h2>
+<p>只想让 Codex 少拒答：先看 gpt-instruct（最热、数据最全）。想多客户端一键装：寒霜或 ZERO-X，先看 Issues 反馈。想学软件逆向：先翻 awesome-ai-reverse-engineering 索引，再装 jadx+Frida 练手。所有项目都先用测试账号、虚拟机，别拿主力账号和主力电脑直接上。</p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand"><strong>AI观察站</strong> · zhaokefei.com · 一个普通人对 AI 前沿的长期观察与收藏</div>
+      <div class="footer-links">
+        <a href="/ai-nav/tools/">工具库</a>
+        <a href="/ai-nav/blog/">文章</a>
+        <a href="/ai-nav/about.html">关于</a>
+        <a href="/ai-nav/contact.html">联系</a>
+        <a href="/ai-nav/privacy-policy.html">隐私政策</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

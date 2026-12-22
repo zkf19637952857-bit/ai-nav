@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Siri 大模型：让 Siri 接入 DeepSeek、GPT、Gemini | AI观察站</title>
+  <meta name="description" content="用 SAIR 开源模块让国行 Apple 智能的 Siri、写作工具和视觉智能调用 DeepSeek、GPT、Gemini 等自定义模型，支持 Shadowrocket 小火箭，不需要自建服务器。">
+  <link rel="stylesheet" href="/ai-nav/style.css">
+  <link rel="icon" href="/ai-nav/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a href="/ai-nav/" class="brand"><span class="brand-mark"></span>AI观察站</a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="/ai-nav/">首页</a>
+        <a href="/ai-nav/tools/" class="active">工具库</a>
+        <a href="/ai-nav/blog/">文章</a>
+        <a href="/ai-nav/about.html">关于</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <article class="article-wrap">
+<a href="/ai-nav/tools/" class="article-back">← 返回工具库</a>
+<h1>Siri 大模型：让 Siri 接入 DeepSeek、GPT、Gemini</h1>
+<p>让国行 Apple 智能的 Siri、写作工具和视觉智能，调用你自己的 AI 模型。手机本地代理脚本完成，不需要自建服务器；模型 API 按量付费。</p>
+<p><span class="badge">开源项目</span><span class="badge">第三方适配方案</span><span class="badge">不需要服务器</span><span class="badge">iOS 27.3+</span></p>
+<p class="meta">资料查证于 2026-12-16，依据 SAIR 官方仓库 README。SAIR 不是苹果官方软件。</p>
+
+<section class="card"><h2>一键安装（小火箭 Shadowrocket）</h2>
+<p>在 iPhone Safari 打开本页，点下面按钮唤醒小火箭导入官方模块：</p>
+<a class="btn btn-primary btn-sm" href="shadowrocket://install?module=https%3A%2F%2Fraw.githubusercontent.com%2Fboitar%2Fsair%2Fmain%2Fshadowrocket%2Fsair.sgmodule">一键安装到小火箭</a>
+<a class="btn btn-secondary btn-sm" href="https://boitar.github.io/sair/" target="_blank" rel="noopener">官方安装中心</a>
+<p>官方模块原始地址（手动导入时粘贴）：</p>
+<pre>https://raw.githubusercontent.com/boitar/sair/main/shadowrocket/sair.sgmodule</pre>
+</section>
+
+<section class="card"><h2>项目介绍</h2>
+<p><b>主推：SAIR</b>（作者 boitar，<a href="https://github.com/boitar/sair" target="_blank" rel="noopener">github.com/boitar/sair</a>），专为中国大陆版 Apple 智能（iOS 27.3+）打造的自定义大模型请求重写插件。配置启用后，写作工具、Siri 智能问答、视觉智能相机保持原生界面，底层模型换成你指定的 OpenAI、Gemini、Claude、DeepSeek、聚合 API 或本地模型。</p>
+<p><b>备选：Siri-LLM</b>（作者 githubdulong，<a href="https://github.com/githubdulong/Script/tree/master/BabyBackup/siri-llm" target="_blank" rel="noopener">githubdulong/Script 的 BabyBackup/siri-llm</a>），另一位作者的实现，适配 Surge、Loon、Quantumult X、Stash。两个项目作者和配置文件不同，不要混淆；用小火箭优先 SAIR。</p>
+</section>
+
+<section class="card"><h2>工作原理</h2>
+<p>国行 Apple 智能调用第三方扩展时，系统会向阿里云通义千问网关发 HTTPS 请求。SAIR 利用代理客户端的本地 MITM 解密和双阶段脚本重写，在手机本地完成两步：把 Siri 的问题、写作内容、相机图片转成标准 OpenAI <code>/v1/chat/completions</code> 请求发给你配置的模型；再把模型回复组装回系统认识的格式喂回 Siri。自定义模型超时或报错时，可自动放行官方千问原始结果（回退）。</p>
+</section>
+
+<section class="card"><h2>支持的模型与客户端</h2>
+<p>模型：任何 OpenAI 兼容接口，如 DeepSeek、GPT（OpenAI）、Gemini、Claude、聚合网关、本地自建模型。视觉智能需要模型支持图片输入。</p>
+<p>客户端：Shadowrocket（小火箭）、Surge、Loon、Stash、Quantumult X、Egern，官方均有专用配置文件。</p>
+<p>环境要求：iOS 27.3+、已启用国行 Apple 智能的 iPhone/iPad；代理客户端开启 MITM 与脚本/重写；完全信任客户端的 MITM 根证书；准备一个模型 API Key。</p>
+</section>
+
+<section class="card"><h2>小火箭详细安装教程</h2>
+<ol>
+<li>确认 iPhone 已启用国行 Apple 智能，系统 iOS 27.3 或以上。</li>
+<li>点上方「一键安装到小火箭」；或手动：打开 Shadowrocket → 配置 → 模块 → 右上角加号，粘贴官方模块地址导入。</li>
+<li>开启 MITM，安装并信任 Shadowrocket 根证书（设置 → 通用 → 关于本机 → 证书信任设置，完全信任）。</li>
+<li>进入 配置 → 模块 → SAIR → 编辑参数，填模型服务商、API 地址、API Key 和模型名称（见下节）。</li>
+<li>保存，启动代理，问 Siri 一个问题测试。</li>
+</ol>
+</section>
+
+<section class="card"><h2>模型 API 配置教程</h2>
+<table><tr><th>参数</th><th>默认值</th><th>说明</th></tr>
+<tr><td><code>endpoint</code></td><td>OpenAI 官方地址</td><td>OpenAI 兼容对话补全地址</td></tr>
+<tr><td><code>api_key</code></td><td>空</td><td>你自己的模型 API Key</td></tr>
+<tr><td><code>model</code></td><td>gpt-4o-mini</td><td>模型名称，视觉场景需支持图片</td></tr>
+<tr><td><code>fallback</code></td><td>true</td><td>超时/错误时放行官方千问；false 返回 504</td></tr>
+<tr><td><code>timeout_siri</code></td><td>7 秒</td><td>Siri 等待窗口约 6~8 秒</td></tr>
+<tr><td><code>timeout_vision</code></td><td>10 秒</td><td>视觉智能超时</td></tr>
+<tr><td><code>timeout_writing</code></td><td>15 秒</td><td>写作工具超时</td></tr></table>
+<p>DeepSeek 示例（Key 换成你自己的，不要填到任何网站）：</p>
+<pre>endpoint=https://api.deepseek.com/v1/chat/completions
+model=deepseek-flash
+api_key=你自己申请的Key
+fallback=true</pre>
+<p>也可以代理启动后在 Safari 打开 <code>http://sair.box</code> 用官方可视化控制台配置，有常用服务商预设。</p>
+</section>
+
+<section class="card"><h2>测试与故障排查</h2>
+<ul>
+<li>状态检查：代理运行时 Safari 打开 <code>https://prod-yabuli.qianwen.com/sair/status</code> 看脱敏配置；<code>/sair/models</code> 探测上游模型列表。</li>
+<li>页面打不开：先查 MITM 是否开启、主机名是否包含、根证书是否完全信任。</li>
+<li>回答还是千问：多半模型超时或报错触发回退，换首字延迟低的模型，或查 Key 和 endpoint。</li>
+<li>视觉智能没反应：确认模型支持图片输入。</li>
+</ul>
+</section>
+
+<div class="warnbox"><h2>安全与隐私</h2>
+<ul>
+<li>MITM 会解密指定主机（千问网关）的 HTTPS 流量，这是工作原理，介意就不要装。</li>
+<li>API Key 只填在你自己可信代理客户端的配置里，<b>不要提交到本网站或任何网站</b>，本站不收集任何密钥。</li>
+<li>不要把带密钥的配置分享给别人。</li>
+<li>你的提问和视觉智能的图片会发送给你配置的第三方模型服务商。</li>
+</ul></div>
+
+<section class="card"><h2>限制</h2>
+<ul>
+<li>SAIR 不是苹果官方软件，是第三方开源适配方案。</li>
+<li>需要国行 Apple 智能正常启用，且系统仍能访问官方千问通道。</li>
+<li>不需要自建服务器，但模型 API 要付费或用自己的免费额度，不是完全免费。</li>
+<li>Siri 等待时间短（默认超时 7 秒），模型太慢会自动回退官方千问，不保证完全避开千问。</li>
+<li>不保证所有 iOS 版本、所有模型、所有网络环境都稳定。</li>
+</ul>
+<p>官方仓库：<a href="https://github.com/boitar/sair" target="_blank" rel="noopener">boitar/sair</a> · <a href="https://boitar.github.io/sair/" target="_blank" rel="noopener">官方安装中心</a> · 备选 <a href="https://github.com/githubdulong/Script/tree/master/BabyBackup/siri-llm" target="_blank" rel="noopener">Siri-LLM</a>。版本更新以官方仓库为准。</p>
+</section>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand"><strong>AI观察站</strong> · zhaokefei.com · 一个普通人对 AI 前沿的长期观察与收藏</div>
+      <div class="footer-links">
+        <a href="/ai-nav/tools/">工具库</a>
+        <a href="/ai-nav/blog/">文章</a>
+        <a href="/ai-nav/about.html">关于</a>
+        <a href="/ai-nav/contact.html">联系</a>
+        <a href="/ai-nav/privacy-policy.html">隐私政策</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,210 @@
+[
+  {
+    "id": "freefall",
+    "title": "Freefall",
+    "subtitle": "Skydive 免费开源平替",
+    "category": "desktop",
+    "categoryLabel": "效率与桌面",
+    "featured": true,
+    "date": "2026-12-20",
+    "tags": [
+      { "label": "开源", "tone": "ok" },
+      { "label": "Mac / Win", "tone": "info" },
+      { "label": "本地免Token", "tone": "default" }
+    ],
+    "summary": "语音下指令、看屏幕自动点鼠标打字。Mac 为官方正版（Apple 芯片），Win 为零度解说移植预览版。",
+    "note": "未签名软件首次打开需手动放行；本地跑模型比较吃显卡配置。",
+    "actions": [
+      { "label": "查看整理与下载", "href": "/ai-nav/tools/freefall/", "primary": true },
+      { "label": "官方仓库", "href": "https://github.com/walidboulanouar/freefall", "external": true }
+    ]
+  },
+  {
+    "id": "skypro",
+    "title": "Skypro",
+    "subtitle": "AI 控屏防截屏辅助工具",
+    "category": "desktop",
+    "categoryLabel": "效率与桌面",
+    "featured": true,
+    "date": "2026-12-19",
+    "tags": [
+      { "label": "MIT 开源", "tone": "ok" },
+      { "label": "M芯片 Mac", "tone": "info" }
+    ],
+    "summary": "让 AI 控屏看清防截屏窗口，并经内核虚拟键鼠重发操作，免关 SIP。",
+    "note": "风险提醒：评论区已有控微信被踢下线反馈，主力账号别试，仅建议闲置 Mac 测试。",
+    "actions": [
+      { "label": "前往 GitHub", "href": "https://github.com/tu95/Skypro", "primary": true, "external": true },
+      { "label": "原视频", "href": "https://v.douyin.com/q2ywxcMT9fA/", "external": true }
+    ]
+  },
+  {
+    "id": "siri-ai",
+    "title": "Siri 大模型（SAIR）",
+    "subtitle": "让国行 Siri 接入 DeepSeek / GPT / Gemini",
+    "category": "mobile",
+    "categoryLabel": "手机与技巧",
+    "featured": true,
+    "date": "2026-12-16",
+    "tags": [
+      { "label": "开源方案", "tone": "ok" },
+      { "label": "iOS 27.3+", "tone": "info" },
+      { "label": "免服务器", "tone": "default" }
+    ],
+    "summary": "用小火箭等本地代理重写模块，让国行 Apple 智能调用你自己的模型 API。",
+    "note": "",
+    "actions": [
+      { "label": "查看安装教程", "href": "/ai-nav/tools/siri-ai/", "primary": true },
+      { "label": "SAIR 仓库", "href": "https://github.com/boitar/sair", "external": true }
+    ]
+  },
+  {
+    "id": "douyin",
+    "title": "抖音 AI 收藏整理",
+    "subtitle": "已收录 19 条实用内容",
+    "category": "directory",
+    "categoryLabel": "目录合集",
+    "featured": true,
+    "date": "2026-12-20",
+    "tags": [
+      { "label": "持续更新", "tone": "accent" },
+      { "label": "19 条", "tone": "default" }
+    ],
+    "summary": "按本地模型/Qwen4、GPT 演示、无审查/破甲、免费 API 签到、软路由与手机技巧分类留底，附看完评论区的实话评价。",
+    "note": "",
+    "actions": [
+      { "label": "查看全部条目", "href": "/ai-nav/tools/douyin/", "primary": true }
+    ]
+  },
+  {
+    "id": "muse-checkin",
+    "title": "Muse 签到白嫖公益站",
+    "subtitle": "每天自动签到攒 API 额度",
+    "category": "free-api",
+    "categoryLabel": "免费额度",
+    "featured": true,
+    "date": "2026-12-19",
+    "tags": [
+      { "label": "免费额度", "tone": "ok" },
+      { "label": "自动签到", "tone": "default" }
+    ],
+    "summary": "整理了 agentrouter、anyrouter、happycoding、apikey.casa 等 9 个免费送额度的公益站，可配合定时任务自动签到。",
+    "note": "额度不可提现，公益站规则随时可能变动。",
+    "actions": [
+      { "label": "查看原帖", "href": "https://www.douyin.com/note/7715118783317235321", "primary": true, "external": true }
+    ]
+  },
+  {
+    "id": "pojia",
+    "title": "破甲与逆向工具目录",
+    "subtitle": "开源项目索引与出处留底",
+    "category": "directory",
+    "categoryLabel": "目录合集",
+    "featured": true,
+    "date": "2026-12-16",
+    "tags": [
+      { "label": "目录索引", "tone": "default" },
+      { "label": "风险提醒", "tone": "warn" }
+    ],
+    "summary": "整理了提示词类与软件逆向类 GitHub 项目，含热度、简介和原仓库链接，原项目下架时也能找回出处。",
+    "note": "提示词破甲存在账号风控风险，仅限学习研究与测试环境。",
+    "actions": [
+      { "label": "查看目录", "href": "/ai-nav/tools/pojia/", "primary": true }
+    ]
+  },
+  {
+    "id": "orca",
+    "title": "Orca",
+    "subtitle": "多智能体协作运行时",
+    "category": "local-ai",
+    "categoryLabel": "本地与推理",
+    "featured": false,
+    "date": "2026-12-16",
+    "tags": [
+      { "label": "开源", "tone": "ok" },
+      { "label": "v1.4.312", "tone": "default" }
+    ],
+    "summary": "用你自己的订阅（Claude Code、Codex、Grok 等）跑一支智能体队伍，在 Slack、Linear、GitHub 里派活与回 PR。",
+    "note": "需桌面端或远程运行时，可在下方「进阶工作台」记录并测试连接。",
+    "actions": [
+      { "label": "GitHub 仓库", "href": "https://github.com/stablyai/orca", "primary": true, "external": true },
+      { "label": "进阶配置", "href": "#workbench" }
+    ]
+  },
+  {
+    "id": "strata",
+    "title": "Strata",
+    "subtitle": "消费级硬件本地推理引擎",
+    "category": "local-ai",
+    "categoryLabel": "本地与推理",
+    "featured": false,
+    "date": "2026-12-15",
+    "tags": [
+      { "label": "开源", "tone": "ok" },
+      { "label": "Win/Mac/Linux", "tone": "info" }
+    ],
+    "summary": "一键在普通消费硬件上运行大模型，支持 Intel / AMD / NVIDIA / Apple，适合本地聊天、写代码、看图。",
+    "note": "需安装在自有电脑或服务器上运行。",
+    "actions": [
+      { "label": "GitHub 仓库", "href": "https://github.com/Niko1221/Strata", "primary": true, "external": true },
+      { "label": "连接检测", "href": "#workbench" }
+    ]
+  },
+  {
+    "id": "magnitude",
+    "title": "Magnitude",
+    "subtitle": "GPU + 内存 + SSD 混合推理",
+    "category": "local-ai",
+    "categoryLabel": "本地与推理",
+    "featured": false,
+    "date": "2026-12-15",
+    "tags": [
+      { "label": "开源", "tone": "ok" },
+      { "label": "CLI", "tone": "default" }
+    ],
+    "summary": "把大模型分摊到 GPU、内存和 SSD 上跑，普通 Mac / PC 可用，可一键对接 Pi、OpenCode、Codex 等智能体。",
+    "note": "与 Strata 为独立引擎，需安装在本地或服务器。",
+    "actions": [
+      { "label": "GitHub 仓库", "href": "https://github.com/magnitudedev/magnitude", "primary": true, "external": true },
+      { "label": "连接检测", "href": "#workbench" }
+    ]
+  },
+  {
+    "id": "design-md",
+    "title": "awesome-design-md",
+    "subtitle": "品牌设计规范 DESIGN.md 集合",
+    "category": "opensource",
+    "categoryLabel": "开源资源",
+    "featured": false,
+    "date": "2026-12-16",
+    "tags": [
+      { "label": "开源", "tone": "ok" },
+      { "label": "在线拉取", "tone": "info" }
+    ],
+    "summary": "收录知名品牌的设计规范 Markdown 文件，放进项目根目录，让 AI 编程工具照着生成统一又好看的界面。",
+    "note": "",
+    "actions": [
+      { "label": "打开规范库", "href": "#design-lib", "primary": true },
+      { "label": "GitHub 仓库", "href": "https://github.com/VoltAgent/awesome-design-md", "external": true }
+    ]
+  },
+  {
+    "id": "openui",
+    "title": "OpenUI",
+    "subtitle": "生成式 UI 开放标准",
+    "category": "opensource",
+    "categoryLabel": "开源资源",
+    "featured": false,
+    "date": "2026-12-15",
+    "tags": [
+      { "label": "开源", "tone": "ok" },
+      { "label": "UI 标准", "tone": "default" }
+    ],
+    "summary": "让 AI 直接输出结构化交互组件而非纯文本，内置表单、图表、表格，支持 React / Vue / Svelte 等框架。",
+    "note": "",
+    "actions": [
+      { "label": "打开组件演示", "href": "#openui-demo", "primary": true },
+      { "label": "GitHub 仓库", "href": "https://github.com/thesysdev/openui", "external": true }
+    ]
+  }
+]

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>工具库 | AI观察站</title>
+  <meta name="description" content="整理并持续更新的 AI 工具、开源项目、免费额度、桌面效率软件与实用目录。支持按分类筛选与关键词搜索。">
+  <link rel="canonical" href="https://zhaokefei.com/tools/">
+  <link rel="stylesheet" href="/ai-nav/style.css">
+  <link rel="icon" href="/ai-nav/favicon.svg" type="image/svg+xml">
+</head>
+<body class="tools-page">
+  <header class="site-header">
+    <div class="nav-inner">
+      <a href="/ai-nav/" class="brand"><span class="brand-mark"></span>AI观察站</a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="/ai-nav/">首页</a>
+        <a href="/ai-nav/tools/" class="active">工具库</a>
+        <a href="/ai-nav/blog/">文章</a>
+        <a href="/ai-nav/about.html">关于</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-header">
+      <div class="container">
+        <h1>工具与收藏库</h1>
+        <p>搜罗自己用过、看过、值得留底的 AI 工具和开源项目。第三方安装包均直达官方 GitHub Releases 或官网，确保来源清楚且保持最新。</p>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top: 0;">
+      <div class="container">
+        <div class="filter-bar">
+          <div class="filter-pills" id="filter-pills" role="tablist" aria-label="工具分类">
+            <button class="pill-btn active" data-cat="all" type="button">全部</button>
+            <button class="pill-btn" data-cat="desktop" type="button">效率与桌面</button>
+            <button class="pill-btn" data-cat="mobile" type="button">手机与技巧</button>
+            <button class="pill-btn" data-cat="free-api" type="button">免费额度</button>
+            <button class="pill-btn" data-cat="directory" type="button">目录合集</button>
+            <button class="pill-btn" data-cat="local-ai" type="button">本地与推理</button>
+            <button class="pill-btn" data-cat="opensource" type="button">开源资源</button>
+          </div>
+          <input id="tool-search" class="search-input" type="search" placeholder="搜索工具、关键词或平台…">
+        </div>
+
+        <div class="tools-grid" id="tools-grid">
+          <div class="empty-state">正在加载工具清单…</div>
+        </div>
+        <p class="meta-line" id="tools-count" style="margin-top: 16px;"></p>
+
+        <details class="archive-box" id="workbench">
+          <summary>
+            <span>进阶工作台：本地推理服务连接、设计规范库与组件演示</span>
+            <span class="archive-summary-meta">按需展开 ▾</span>
+          </summary>
+          <div class="archive-body">
+            <p class="archive-intro">版本信息查证于 2026-12-16（GitHub 官方仓库）。没部署的本地服务会如实显示「未连接」，配置只保存在你的浏览器本地。</p>
+
+            <div id="modules"></div>
+
+            <div class="card-static" id="design-lib">
+              <h3>awesome-design-md 设计规范库</h3>
+              <p class="meta-line">官方仓库 <a href="https://github.com/VoltAgent/awesome-design-md" target="_blank" rel="noopener">VoltAgent/awesome-design-md ↗</a> · 知名品牌设计系统的 DESIGN.md 集合，实时从 GitHub API 拉取清单。</p>
+              <div class="row">
+                <input id="dq" class="input-control" type="search" placeholder="搜索规范，如 apple、claude" style="flex:1;min-width:200px">
+                <button class="primary" id="dload" type="button">加载规范清单</button>
+                <span id="dstatus" class="badge">未加载</span>
+              </div>
+              <div class="row">
+                <select id="dsel" class="input-control" style="flex:1;min-width:200px"><option value="">先加载清单</option></select>
+                <button id="dview" type="button">查看 DESIGN.md</button>
+                <button id="dcopy" type="button">复制</button>
+                <button id="ddown" type="button">下载</button>
+              </div>
+              <pre id="dcontent" hidden></pre>
+            </div>
+
+            <div class="card-static" id="openui-demo">
+              <h3>OpenUI 交互组件演示</h3>
+              <p class="meta-line">官方仓库 <a href="https://github.com/thesysdev/openui" target="_blank" rel="noopener">thesysdev/openui ↗</a> · 静态站演示组件层交互；完整 AI 生成组件需后端 LLM 接口。</p>
+              <div class="tools-grid tools-grid-2" style="margin-top: 14px;">
+                <div class="card" style="box-shadow:none;">
+                  <span class="badge">数据卡片</span>
+                  <h3>本地模型速度</h3>
+                  <p style="font-size:1.75rem;font-weight:700;color:var(--ink);"><span id="tok">0</span> tok/s</p>
+                  <div class="card-actions"><button id="tokbtn" type="button">模拟一次测速</button></div>
+                </div>
+                <div class="card" style="box-shadow:none;">
+                  <span class="badge">表单组件</span>
+                  <h3>模型测试记录</h3>
+                  <input id="ou-name" class="input-control" placeholder="模型名，如 Qwen4-35B-A3B">
+                  <select id="ou-quant" class="input-control">
+                    <option>Q4_K_M</option>
+                    <option>Q8_0</option>
+                    <option>FP16</option>
+                  </select>
+                  <div class="card-actions">
+                    <button class="primary" id="ou-submit" type="button">提交测试</button>
+                  </div>
+                  <p id="ou-result" class="meta-line"></p>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-static">
+              <div class="card-top">
+                <h3 style="margin:0;">操作日志</h3>
+                <button id="clearlog" type="button">清空日志</button>
+              </div>
+              <pre id="log" class="wb-log" style="margin-top:12px;">暂无记录</pre>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand"><strong>AI观察站</strong> · zhaokefei.com · 一个普通人对 AI 前沿的长期观察与收藏</div>
+      <div class="footer-links">
+        <a href="/ai-nav/tools/">工具库</a>
+        <a href="/ai-nav/blog/">文章</a>
+        <a href="/ai-nav/about.html">关于</a>
+        <a href="/ai-nav/contact.html">联系</a>
+        <a href="/ai-nav/privacy-policy.html">隐私政策</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/ai-nav/assets/site.js"></script>
+  <script>
+    (function () {
+      let allTools = [];
+      let activeCat = 'all';
+      const grid = document.getElementById('tools-grid');
+      const countEl = document.getElementById('tools-count');
+      const searchEl = document.getElementById('tool-search');
+
+      function render() {
+        const q = (searchEl.value || '').trim().toLowerCase();
+        const filtered = allTools.filter(t => {
+          const catOk = activeCat === 'all' || t.category === activeCat;
+          if (!catOk) return false;
+          if (!q) return true;
+          const hay = [t.title, t.subtitle, t.summary, t.note, t.categoryLabel, ...(t.tags || []).map(x => x.label)].join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+        grid.innerHTML = filtered.length
+          ? filtered.map(AISite.renderToolCard).join('')
+          : '<div class="empty-state">没有找到匹配的工具，换个关键词或切回「全部」试试。</div>';
+        countEl.textContent = `当前显示 ${filtered.length} / ${allTools.length} 项收录`;
+      }
+
+      document.getElementById('filter-pills').addEventListener('click', function (e) {
+        const btn = e.target.closest('.pill-btn');
+        if (!btn) return;
+        activeCat = btn.dataset.cat;
+        this.querySelectorAll('.pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+        render();
+      });
+      searchEl.addEventListener('input', render);
+
+      AISite.loadTools().then(list => {
+        allTools = list;
+        render();
+      }).catch(() => {
+        grid.innerHTML = '<div class="empty-state">加载工具清单失败，请刷新页面重试。</div>';
+      });
+
+      // Open workbench if linked via anchor
+      if (['#workbench', '#design-lib', '#openui-demo'].includes(location.hash)) {
+        document.getElementById('workbench').open = true;
+      }
+
+      /* Workbench: local service connector */
+      const PROJECTS = [
+        { id: 'orca', name: 'Orca', repo: 'stablyai/orca', ver: 'v1.4.312（2026-12-16）', desc: '用自己的订阅（Claude Code、Codex、Grok 等）跑智能体队伍，桌面/手机/远程运行时可用。', note: '官方无公开网页控制 API，这里仅记录并检查远程地址连通性。' },
+        { id: 'strata', name: 'Strata', repo: 'Niko1221/Strata', ver: 'v0.2.32（2026-12-15）', desc: '消费级硬件本地推理引擎，支持 Win / Linux / Mac。', note: '需装在自有电脑/服务器上，没部署时显示未连接。' },
+        { id: 'magnitude', name: 'Magnitude', repo: 'magnitudedev/magnitude', ver: '@magnitudedev/cli@0.3.34（2026-12-15）', desc: '把模型分摊到 GPU + 内存 + SSD 上运行的开源推理引擎。', note: '与 Strata 独立启停、独立配置。' }
+      ];
+      const LS = 'ai-tools-center-v1';
+      let state = {};
+      try { state = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { state = {}; }
+      state.cfg = state.cfg || {}; state.on = state.on || {}; state.logs = state.logs || [];
+      function save() { localStorage.setItem(LS, JSON.stringify(state)); }
+      function log(msg) { state.logs.unshift(new Date().toLocaleString('zh-CN') + ' ' + msg); state.logs = state.logs.slice(0, 100); save(); renderLog(); }
+      function renderLog() { document.getElementById('log').textContent = state.logs.length ? state.logs.join('\n') : '暂无记录'; }
+
+      const box = document.getElementById('modules');
+      PROJECTS.forEach(p => {
+        const on = state.on[p.id] !== false;
+        const d = document.createElement('section');
+        d.className = 'card-static' + (on ? '' : ' card-off');
+        d.id = 'mod-' + p.id;
+        d.innerHTML = `<div class="card-top"><h3 style="margin:0;">${AISite.esc(p.name)}</h3><div class="card-badges"><span class="badge">${on ? '已启用' : '已停用'}</span><span class="badge" id="st-${p.id}">状态未检查</span></div></div>`
+          + `<p style="margin:10px 0 6px;">${AISite.esc(p.desc)}</p>`
+          + `<p class="meta-line">官方仓库：<a href="https://github.com/${p.repo}" target="_blank" rel="noopener">github.com/${p.repo} ↗</a> · ${AISite.esc(p.ver)}</p>`
+          + `<p class="meta-line" style="margin-top:6px;">${AISite.esc(p.note)}</p>`
+          + `<div class="row"><input class="input-control" style="flex:1;min-width:220px" type="url" id="url-${p.id}" placeholder="你的服务地址，如 http://192.168.1.10:端口" value="${AISite.esc(state.cfg[p.id] || '')}"><button data-act="save" data-id="${p.id}" type="button">保存配置</button><button class="primary" data-act="check" data-id="${p.id}" type="button">检查连接</button></div>`
+          + `<label class="switch"><input type="checkbox" data-act="toggle" data-id="${p.id}" ${on ? 'checked' : ''}> 启用此模块</label>`;
+        box.appendChild(d);
+      });
+      box.addEventListener('click', async e => {
+        const b = e.target.closest('button'); if (!b) return; const id = b.dataset.id;
+        if (b.dataset.act === 'save') { state.cfg[id] = document.getElementById('url-' + id).value.trim(); save(); log(id + ' 配置已保存'); }
+        if (b.dataset.act === 'check') {
+          const url = (document.getElementById('url-' + id).value || '').trim();
+          const st = document.getElementById('st-' + id);
+          if (!url) { st.textContent = '未部署/未配置'; st.className = 'badge badge-bad'; log(id + ' 检查：未填服务地址'); return; }
+          st.textContent = '检查中…';
+          try {
+            const c = new AbortController(); setTimeout(() => c.abort(), 6000);
+            await fetch(url, { signal: c.signal, mode: 'no-cors' });
+            st.textContent = '已连通（HTTP 可达）'; st.className = 'badge badge-ok'; log(id + ' 检查：' + url + ' 可达');
+          } catch (err) {
+            st.textContent = '未连接'; st.className = 'badge badge-bad'; log(id + ' 检查失败：' + url + '（' + err.name + '）');
+          }
+        }
+      });
+      box.addEventListener('change', e => {
+        const t = e.target; if (t.dataset.act !== 'toggle') return; const id = t.dataset.id;
+        state.on[id] = t.checked; save(); log(id + (t.checked ? ' 已启用' : ' 已停用'));
+        document.getElementById('mod-' + id).classList.toggle('card-off', !t.checked);
+        t.closest('.card-static').querySelector('.badge').textContent = t.checked ? '已启用' : '已停用';
+      });
+      document.getElementById('clearlog').onclick = () => { state.logs = []; save(); renderLog(); };
+      renderLog();
+
+      /* awesome-design-md */
+      let designs = [];
+      const dsel = document.getElementById('dsel'), dstatus = document.getElementById('dstatus'), dcontent = document.getElementById('dcontent');
+      function fillDesigns(q) {
+        const list = designs.filter(n => !q || n.toLowerCase().includes(q.toLowerCase()));
+        dsel.innerHTML = list.length ? list.map(n => `<option value="${AISite.esc(n)}">${AISite.esc(n)}</option>`).join('') : '<option value="">没搜到</option>';
+        dstatus.textContent = `共 ${designs.length} 套，显示 ${list.length} 套`;
+        dstatus.className = 'badge badge-ok';
+      }
+      document.getElementById('dload').onclick = async () => {
+        dstatus.textContent = '加载中…'; dstatus.className = 'badge';
+        try {
+          const r = await fetch('https://api.github.com/repos/VoltAgent/awesome-design-md/contents/design-md');
+          if (!r.ok) throw new Error('GitHub API ' + r.status);
+          const d = await r.json(); designs = d.filter(x => x.type === 'dir').map(x => x.name).sort();
+          fillDesigns(document.getElementById('dq').value); log('design-md 清单加载成功：' + designs.length + ' 套');
+        } catch (err) { dstatus.textContent = '加载失败'; dstatus.className = 'badge badge-bad'; log('design-md 失败：' + err.message); }
+      };
+      document.getElementById('dq').oninput = e => { if (designs.length) fillDesigns(e.target.value); };
+      async function fetchDesign() {
+        const name = dsel.value; if (!name) { alert('先加载清单并选一套规范'); return null; }
+        const url = `https://raw.githubusercontent.com/VoltAgent/awesome-design-md/main/design-md/${name}/DESIGN.md`;
+        const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status);
+        return { name, text: await r.text(), url };
+      }
+      document.getElementById('dview').onclick = async () => { try { const d = await fetchDesign(); if (!d) return; dcontent.hidden = false; dcontent.textContent = `来源：${d.url}\n\n${d.text}`; log('查看规范 ' + d.name); } catch (e) { log(e.message); } };
+      document.getElementById('dcopy').onclick = async () => { try { const d = await fetchDesign(); if (!d) return; await navigator.clipboard.writeText(d.text); log('复制规范 ' + d.name); } catch (e) { alert(e.message); } };
+      document.getElementById('ddown').onclick = async () => { try { const d = await fetchDesign(); if (!d) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([d.text], { type: 'text/markdown' })); a.download = d.name + '-DESIGN.md'; a.click(); log('下载规范 ' + d.name); } catch (e) { alert(e.message); } };
+
+      /* OpenUI demo */
+      document.getElementById('tokbtn').onclick = () => { const v = (120 + Math.random() * 30).toFixed(1); document.getElementById('tok').textContent = v; log('OpenUI 测速演示：' + v + ' tok/s'); };
+      document.getElementById('ou-submit').onclick = () => { const n = document.getElementById('ou-name').value || '未填模型名'; const q = document.getElementById('ou-quant').value; document.getElementById('ou-result').textContent = `已记录：${n} / ${q}（组件交互正常）`; log('OpenUI 表单提交：' + n + ' ' + q); };
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Your AI Conversations Are Not Private. Samsung Found Out the Hard Way. | AI观察站（英文归档）</title>
+  <meta name="description" content="When Samsung engineers used ChatGPT to debug semiconductor code, they accidentally leaked trade secrets into a public training dataset. The lesson isn't 'don't use AI' — it's 'know where your data goes'.">
+  <link rel="stylesheet" href="/ai-nav/style.css">
+  <link rel="icon" href="/ai-nav/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a href="/ai-nav/" class="brand"><span class="brand-mark"></span>AI观察站</a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="/ai-nav/">首页</a>
+        <a href="/ai-nav/tools/">工具库</a>
+        <a href="/ai-nav/blog/" class="active">文章</a>
+        <a href="/ai-nav/about.html">关于</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <article class="article-wrap">
+<a href="/ai-nav/blog/" class="article-back">← 返回文章列表 / Back to Blog</a>
+<p style="margin:0 0 14px;"><span class="badge">英文往期归档 · 2026 年 5 月</span></p>
+
+  
+  <h1>Your AI Conversations Are Not Private. Samsung Found Out the Hard Way.</h1>
+  <div class="meta">May 19, 2026 &middot; 6 min read</div>
+
+  <p>In March 2023, Samsung gave its semiconductor engineers access to ChatGPT to help with their work. Within weeks, three separate employees had accidentally leaked confidential company data — source code, internal meeting recordings, and proprietary chip testing sequences — directly into the chatbot.</p>
+
+  <p>The data didn't disappear. ChatGPT uses input to train its models. Samsung's trade secrets were now part of OpenAI's dataset.</p>
+
+  <p>Samsung responded by banning ChatGPT internally and limiting future AI prompts to 1024 bytes. The damage was already done.</p>
+
+  <p>This wasn't carelessness. These were senior engineers doing exactly what they were supposed to do — using AI to work faster. The problem was structural: they assumed the conversation was private. It wasn't.</p>
+
+  <h2>What "Private" Actually Means — and Doesn't Mean</h2>
+
+  <p>When you type something into a cloud-based AI, that text leaves your device. It travels to a server. It gets processed. In most cases, it gets stored. In many cases, it gets used for training.</p>
+
+  <p>This is not a scandal. It's just how the technology works. The problem is that most people don't think about it in the moment — especially when they're trying to solve a problem quickly.</p>
+
+  <p>The Samsung engineers weren't thinking "I am now transmitting proprietary semiconductor data to a third-party server." They were thinking "how do I fix this bug."</p>
+
+  <p><strong>That gap between what's happening technically and what feels like it's happening is where data leaks live.</strong></p>
+
+  <h2>This Is Not a Samsung Problem</h2>
+
+  <p>Cybersecurity firm Cyberhaven studied this after the Samsung incident. They found that 3.1% of employees who used AI at work had submitted confidential company data into the system. For a company with 100,000 employees, that's hundreds of incidents per week — most of them never discovered.</p>
+
+  <p>Amazon warned employees. Walmart issued a memo. JPMorgan Chase and Verizon blocked ChatGPT entirely for staff.</p>
+
+  <p>The pattern is the same everywhere: AI is useful, people use it for real work, real work involves sensitive information, sensitive information leaves the building.</p>
+
+  <h2>What Local Execution Actually Means</h2>
+
+  <p>"Local" means the AI runs on your machine. Your input never leaves your device. There's no server receiving your data, no third party processing it, no training dataset absorbing it.</p>
+
+  <p>This matters for two kinds of people: individuals who handle sensitive personal or financial information, and anyone working on something they'd rather not share with the world before they're ready.</p>
+
+  <p>AI Roundtable's desktop version runs locally. Your questions go to the AI models via API — the responses come back — but nothing is stored on external servers beyond what the API itself handles. Your session data stays on your machine.</p>
+
+  <p>It's not a perfect solution for every situation. But if you're making decisions about money, business strategy, or anything genuinely private, knowing where your data goes is not paranoia. It's basic hygiene.</p>
+
+  <h2>The Samsung Lesson</h2>
+
+  <p>The engineers who caused the leak weren't doing anything wrong by the standards they were operating under. They were using a tool to do their jobs better.</p>
+
+  <p>The lesson isn't "don't use AI." It's <strong>"know what you're using before you use it for something that matters."</strong></p>
+
+  <div class="callout">
+    <strong>One question worth asking before your next AI conversation:</strong> if this prompt showed up in a training dataset six months from now, would that be a problem? If the answer is yes — think about where you're sending it.
+  </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand"><strong>AI观察站</strong> · zhaokefei.com · 一个普通人对 AI 前沿的长期观察与收藏</div>
+      <div class="footer-links">
+        <a href="/ai-nav/tools/">工具库</a>
+        <a href="/ai-nav/blog/">文章</a>
+        <a href="/ai-nav/about.html">关于</a>
+        <a href="/ai-nav/contact.html">联系</a>
+        <a href="/ai-nav/privacy-policy.html">隐私政策</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
