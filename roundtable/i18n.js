@@ -15,6 +15,10 @@
     routesBtn: '线路',
     historyBtn: '历史',
     newRoundBtn: '新议题',
+    roundTag: '第{n}轮',
+    priorRoundsTitle: '本议题前 {n} 轮（4 个角色都记得，点开可回看）',
+    roundsCount: '{n} 轮',
+    followUpPlaceholder: '接着追问（4 个角色记得前面的讨论；换话题点右上角「新议题」）…',
 
     labelClaude: 'Claude｜风险审计官',
     labelGemini: 'Gemini｜反方挑战者',
@@ -157,6 +161,10 @@
     routesBtn: 'Routes',
     historyBtn: 'History',
     newRoundBtn: 'New Topic',
+    roundTag: 'Round {n}',
+    priorRoundsTitle: 'Earlier {n} round(s) on this topic (all seats remember — tap to review)',
+    roundsCount: '{n} rounds',
+    followUpPlaceholder: 'Ask a follow-up (all seats remember the discussion; tap New Topic to switch)…',
 
     labelClaude: 'Claude｜Risk Auditor',
     labelGemini: "Gemini｜Devil's Advocate",

@@ -478,6 +478,56 @@
     }
 
     /* Discussion Area */
+    .prior-rounds {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .prior-title {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      letter-spacing: 0.02em;
+    }
+    .prior-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 6px;
+      min-height: 40px;
+      font: inherit;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .prior-row:hover { background: var(--accent-soft); }
+    .prior-no {
+      flex: none;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .prior-q {
+      flex: 1;
+      min-width: 0;
+      font-size: 0.88rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .prior-v {
+      flex: none;
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+    }
     .topic-banner {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -1042,6 +1092,7 @@
 
     <!-- Discussion View -->
     <section id="discussion" hidden>
+      <div class="prior-rounds" id="priorRounds" hidden></div>
       <div class="topic-banner" id="topicBanner">
         <div class="topic-q" id="topicQuestion"></div>
         <button type="button" class="mini-btn" id="exportCurrentBtn" data-i18n="verdictExport" hidden>导出复盘 .md</button>
@@ -1496,13 +1547,17 @@
       /* ===== Markdown Case Export (Preserves Original Review Template) ===== */
       function buildMarkdownCase(caseObj) {
         if (!caseObj) return '';
-        var md = '# User Question\n\n' + caseObj.q + '\n\n---\n\n';
-        (caseObj.results || []).forEach(function (r) {
-          md += '# ' + r.label + ' (' + r.role + (r.via ? ' · ' + r.via : '') + ')\n\n' + (r.content || '(No result)') + '\n\n---\n\n';
+        var md = '';
+        var rounds = caseRounds(caseObj);
+        rounds.forEach(function (rd, idx) {
+          md += (rounds.length > 1 ? '# Round ' + (idx + 1) + ' · User Question\n\n' : '# User Question\n\n') + rd.q + '\n\n---\n\n';
+          (rd.results || []).forEach(function (r) {
+            md += '## ' + r.label + ' (' + r.role + (r.via ? ' · ' + r.via : '') + ')\n\n' + (r.content || '(No result)') + '\n\n---\n\n';
+          });
+          if (rd.judge) {
+            md += '## Strategic Arbiter\n\n' + rd.judge + '\n\n---\n\n';
+          }
         });
-        if (caseObj.judge) {
-          md += '# Strategic Arbiter\n\n' + caseObj.judge + '\n\n---\n\n';
-        }
         md += '# Follow-up (manual)\n\n- Actions taken:\n- What happened:\n- What AI got right:\n- What AI got wrong:\n- Biggest misjudgment:\n- Final复盘:\n';
         return md;
       }
@@ -1520,6 +1575,46 @@
         a.download = ts + '_' + slug + '.md';
         a.click();
       }
+
+      /* ===== Multi-round thread helpers ===== */
+      function caseRounds(c) {
+        if (!c) return [];
+        if (Array.isArray(c.rounds) && c.rounds.length) return c.rounds;
+        if (c.q) return [{ q: c.q, time: c.time, results: c.results || [], judge: c.judge || '' }];
+        return [];
+      }
+
+      function verdictTag(txt) {
+        var m = String(txt || '').match(/(✔\s*EXECUTE|⚠\s*CAUTION|❌\s*HOLD|❗\s*UNKNOWN)/);
+        return m ? m[1] : '';
+      }
+
+      function renderPriorRounds(c) {
+        var box = document.getElementById('priorRounds');
+        var rounds = caseRounds(c);
+        if (!rounds.length) { box.hidden = true; box.innerHTML = ''; return; }
+        box.hidden = false;
+        box.innerHTML = '<div class="prior-title">' + esc(t('priorRoundsTitle', { n: rounds.length })) + '</div>' +
+          rounds.map(function (r, idx) {
+            var v = verdictTag(r.judge);
+            return '<button type="button" class="prior-row" data-idx="' + idx + '">' +
+              '<span class="prior-no">' + esc(t('roundTag', { n: idx + 1 })) + '</span>' +
+              '<span class="prior-q">' + esc(r.q) + '</span>' +
+              (v ? '<span class="prior-v">' + esc(v) + '</span>' : '') +
+              '</button>';
+          }).join('');
+      }
+
+      document.getElementById('priorRounds').addEventListener('click', function (e) {
+        var row = e.target.closest('.prior-row');
+        if (!row) return;
+        var r = caseRounds(activeCase)[Number(row.getAttribute('data-idx'))];
+        if (!r) return;
+        var parts = [t('roundTag', { n: Number(row.getAttribute('data-idx')) + 1 }) + ' ' + r.q, ''];
+        (r.results || []).forEach(function (x) { if (x.content) parts.push('【' + x.label + '】\n' + x.content, ''); });
+        if (r.judge) parts.push('【' + t('roleLabelJudge') + '】\n' + r.judge);
+        openFullscreen(t('roundTag', { n: Number(row.getAttribute('data-idx')) + 1 }), parts.join('\n'));
+      });
 
       /* ===== Core 2-Phase Parallel Roundtable Runner ===== */
       async function runSession() {
@@ -1543,8 +1638,6 @@
         document.getElementById('verdictPreview').hidden = true;
         document.getElementById('showVerdictBtn').hidden = true;
         document.getElementById('exportCurrentBtn').hidden = true;
-        document.getElementById('topicQuestion').textContent = rawQ;
-
         var grid = document.getElementById('analystsGrid');
         var judgeBox = document.getElementById('judgeContainer');
         grid.innerHTML = '';
@@ -1569,15 +1662,20 @@
         droppedImages = [];
         renderImageStrip();
 
-        // Multi-turn memory context (same as original desktop app)
+        // Multi-round memory: send all earlier rounds of this topic; backend trims per role
+        var history = caseRounds(activeCase).map(function (r) {
+          return {
+            q: r.q,
+            judge: r.judge || '',
+            results: (r.results || []).filter(function (x) { return x.content; }).map(function (x) {
+              return { roleId: x.roleId, label: x.label, content: x.content };
+            })
+          };
+        });
+        var roundNo = history.length + 1;
+        renderPriorRounds(activeCase);
+        document.getElementById('topicQuestion').textContent = (roundNo > 1 ? t('roundTag', { n: roundNo }) + ' ' : '') + rawQ;
         var contextualQ = rawQ;
-        if (activeCase && activeCase.results && activeCase.results.length) {
-          var prevLines = ['User: ' + activeCase.q];
-          activeCase.results.forEach(function (r) {
-            if (r.content) prevLines.push(r.label + ': ' + r.content.slice(0, 260) + '...');
-          });
-          contextualQ = 'Previous round:\n' + prevLines.join('\n') + '\n\nFollow-up question: ' + rawQ;
-        }
 
         var customRoutes = getCustomRoutes();
 
@@ -1602,6 +1700,7 @@
               action: 'analyst',
               roleId: id,
               question: preparedText,
+              history: history,
               images: sessionImages,
               lang: lang,
               customRoutes: customRoutes
@@ -1633,6 +1732,7 @@
               action: 'analyst',
               roleId: 'gpt',
               question: preparedText,
+              history: history,
               images: sessionImages,
               lang: lang,
               customRoutes: customRoutes
@@ -1661,6 +1761,7 @@
               analyses: successful.map(function (r) {
                 return { role: ROLE[r.roleId] ? ROLE[r.roleId].name : r.role, label: roleLabel(r.roleId), content: r.content };
               }),
+              history: history,
               images: sessionImages,
               lang: lang,
               customRoutes: customRoutes
@@ -1692,10 +1793,9 @@
           });
 
           if (successful.length > 0) {
-            activeCase = {
-              id: 'rt-' + Date.now(),
-              time: Date.now(),
+            var roundObj = {
               q: rawQ,
+              time: Date.now(),
               results: results.map(function (r) {
                 return {
                   roleId: r.roleId,
@@ -1707,6 +1807,18 @@
               }),
               judge: judgeText
             };
+            var prevRounds = caseRounds(activeCase);
+            var threadId = activeCase && activeCase.id ? activeCase.id : 'rt-' + Date.now();
+            activeCase = {
+              id: threadId,
+              time: Date.now(),
+              topic: prevRounds.length ? prevRounds[0].q : rawQ,
+              q: rawQ,
+              results: roundObj.results,
+              judge: judgeText,
+              rounds: prevRounds.concat([roundObj])
+            };
+            cases = cases.filter(function (c) { return c.id !== threadId; });
             cases.unshift(activeCase);
             cases = cases.slice(0, 40);
             saveCases();
@@ -1717,7 +1829,7 @@
         } finally {
           isRunning = false;
           setDot(false);
-          inp.placeholder = t('inputPlaceholder');
+          inp.placeholder = activeCase ? t('followUpPlaceholder') : t('inputPlaceholder');
           updateRoleChips();
         }
       }
@@ -1783,6 +1895,8 @@
       document.getElementById('newRoundBtn').addEventListener('click', function () {
         if (isRunning) return;
         activeCase = null;
+        renderPriorRounds(null);
+        document.getElementById('questionInput').placeholder = t('inputPlaceholder');
         document.getElementById('discussion').hidden = true;
         document.getElementById('verdictPreview').hidden = true;
         document.getElementById('welcome').hidden = false;
@@ -1802,8 +1916,8 @@
           var cnt = (c.results || []).filter(function (r) { return r.content; }).length;
           return '<div class="hist-item" data-idx="' + idx + '">' +
             '<div class="hist-main" data-load="' + idx + '">' +
-              '<div class="hist-q">' + esc(c.q) + '</div>' +
-              '<div class="hist-meta">' + esc(dt) + ' · ' + cnt + ' AI' + (c.judge ? ' + Arbiter' : '') + '</div>' +
+              '<div class="hist-q">' + esc(c.topic || c.q) + '</div>' +
+              '<div class="hist-meta">' + esc(dt) + ' · ' + (caseRounds(c).length > 1 ? esc(t('roundsCount', { n: caseRounds(c).length })) + ' · ' : '') + cnt + ' AI' + (c.judge ? ' + Arbiter' : '') + '</div>' +
             '</div>' +
             '<button type="button" class="mini-btn" data-export="' + idx + '">' + esc(t('exportMd')) + '</button>' +
           '</div>';
@@ -1817,7 +1931,11 @@
         document.getElementById('discussion').hidden = false;
         document.getElementById('newRoundBtn').hidden = false;
         document.getElementById('exportCurrentBtn').hidden = false;
-        document.getElementById('topicQuestion').textContent = c.q;
+        var allRounds = caseRounds(c);
+        var priorOnly = allRounds.length > 1 ? { rounds: allRounds.slice(0, -1) } : null;
+        renderPriorRounds(priorOnly);
+        document.getElementById('topicQuestion').textContent = (allRounds.length > 1 ? t('roundTag', { n: allRounds.length }) + ' ' : '') + c.q;
+        document.getElementById('questionInput').placeholder = t('followUpPlaceholder');
         var grid = document.getElementById('analystsGrid');
         var judgeBox = document.getElementById('judgeContainer');
         grid.innerHTML = '';
