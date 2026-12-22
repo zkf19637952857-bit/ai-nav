@@ -1,12 +1,161 @@
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI观察站 | zhaokefei.com</title><meta name="description" content="AI观察站站：搜罗前沿AI知识、本地部署实测和自己的看法。"><style>body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:820px;margin:0 auto;padding:24px 18px 60px;line-height:1.85;color:#1a1a1a;background:#fff}nav{display:flex;gap:18px;padding:12px 0;border-bottom:1px solid #eee;margin-bottom:28px}nav a{color:#333;text-decoration:none;font-weight:600}h1{font-size:30px;line-height:1.35}h2{font-size:21px;margin-top:36px}pre{background:#111;color:#eee;padding:16px;border-radius:10px;overflow-x:auto;font-size:13px;line-height:1.6}.meta{color:#888;font-size:14px}.card{border:1px solid #eee;border-radius:14px;padding:20px;margin:18px 0}.card a{color:#0b57d0;text-decoration:none;font-size:20px;font-weight:700}footer{margin-top:50px;color:#999;font-size:14px;border-top:1px solid #eee;padding-top:16px}</style></head><body>
-<nav><a href="/">AI观察站</a><a href="/blog/">文章</a><a href="/tools/">GitHub AI 工具中心</a><a href="/about.html">关于</a></nav>
-<h1>站在AI观察站，留个记录</h1>
-<p>这里记录前沿AI知识、本地部署实测和自己的看法。哪怕没人看，也留作记录：至少站在AI的前沿过，为这个领域发过那么微小的一次光。</p>
-<h2>最新文章</h2><div class="card"><a href="/blog/claude-rescue-pack.html">给Muse弄个「复活包」：账号出问题，记忆别丢</a><p>每天自动备份记忆到Google Drive，新助手接上就能干活。</p><p class="meta">2026-12-14</p></div>
-<div class="card"><a href="/blog/qwen4-35b-a3b-local.html">Qwen4-35B-A3B本地部署：24GB显卡到底够不够？</a><p>24GB显卡跑真4bit，131–138 tok/s。显存怎么分、四套配置、部署命令、1M上下文为什么本地跑不了，一篇说清。附英文版。</p><p class="meta">2026-12-14</p></div>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AI观察站 | zhaokefei.com</title>
+  <meta name="description" content="赵克飞的私人 AI 观察站：收藏真正好用的开源工具、免费额度、本地部署实测与个人思考。">
+  <meta property="og:title" content="AI观察站 | zhaokefei.com">
+  <meta property="og:description" content="留住好工具，记录真想法。一个普通人对 AI 前沿的长期观察与收藏。">
+  <meta property="og:image" content="https://zhaokefei.com/assets/hero.jpg">
+  <meta property="og:url" content="https://zhaokefei.com/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://zhaokefei.com/">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a href="/" class="brand"><span class="brand-mark"></span>AI观察站</a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="/" class="active">首页</a>
+        <a href="/tools/">工具库</a>
+        <a href="/blog/">文章</a>
+        <a href="/about.html">关于</a>
+      </nav>
+    </div>
+  </header>
 
-<div class="card"><a href="/blog/local-ai-privacy.html">本地AI与隐私</a><p class="meta">往期文章</p></div>
-<div class="card"><a href="/tools/">GitHub AI 工具中心</a><p>Orca、Strata、Magnitude、awesome-design-md、OpenUI 五个开源项目的统一管理与使用入口。</p></div>
-<div class="card"><a href="https://github.com/tu95/Skypro">Skypro：AI控屏防截屏+防检测（开源）</a><p>过年玩AI开源的macOS工具，仅支持M芯片Mac，MIT免费开源。给AI控屏用的底层辅助：防截屏窗口也能被AI截到看清，合成点击经内核虚拟键鼠重发、识别为真实物理键鼠，免关SIP。风险提醒：评论区已有AI控微信被踢下线、设备被禁的实测，微信是多方位检测，只伪装键鼠未必够；要装内核驱动、手动放行未签名软件。主力账号别试，闲置Mac加小号实验还行。原视频：<a href="https://v.douyin.com/q2ywxcMT9fA/" style="font-size:16px">抖音·过年玩AI</a></p><p class="meta">2026-12-19 收录</p></div>
-<p><a href="/blog/">看全部文章 →</a></p>
-<footer>zhaokefei.com</footer></body></html>
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <p class="hero-eyebrow">zhaokefei.com · 个人 AI 收藏与记录</p>
+            <h1>留住好工具，<br>记录真想法。</h1>
+            <p class="hero-lead">不追热点焦虑，只留自己看过、试过、觉得靠谱的 AI 工具、开源项目与实测笔记。同频的人来了，直接查、直接看、直达官方最新版下载。</p>
+            <div class="hero-actions">
+              <a href="/tools/" class="btn btn-primary">浏览工具库</a>
+              <a href="/blog/" class="btn btn-secondary">阅读文章与实测</a>
+            </div>
+          </div>
+          <div class="hero-media">
+            <img src="/assets/hero.jpg" alt="温暖明亮的极简几何静物插画">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-border">
+      <div class="container">
+        <div class="section-head">
+          <h2>精选工具与收藏</h2>
+          <a href="/tools/" class="more-link">查看全部工具 →</a>
+        </div>
+        <div class="tools-grid" id="home-tools">
+          <article class="card">
+            <div class="card-top">
+              <div class="card-badges"><span class="badge badge-ok">开源</span><span class="badge badge-info">Mac / Win</span></div>
+              <span class="card-meta">2026-12-20</span>
+            </div>
+            <div><h3>Freefall</h3><p class="card-meta">Skydive 免费开源平替</p></div>
+            <p>语音下指令、看屏幕自动点鼠标打字。Mac 为官方正版（Apple 芯片），Win 为零度解说移植预览版。</p>
+            <div class="card-actions"><a class="btn btn-primary btn-sm" href="/tools/freefall/">查看整理与下载</a></div>
+          </article>
+          <article class="card">
+            <div class="card-top">
+              <div class="card-badges"><span class="badge badge-ok">MIT 开源</span><span class="badge badge-info">M芯片 Mac</span></div>
+              <span class="card-meta">2026-12-19</span>
+            </div>
+            <div><h3>Skypro</h3><p class="card-meta">AI 控屏防截屏辅助工具</p></div>
+            <p>让 AI 控屏看清防截屏窗口，并经内核虚拟键鼠重发操作，免关 SIP。</p>
+            <div class="card-actions"><a class="btn btn-primary btn-sm" href="https://github.com/tu95/Skypro" target="_blank" rel="noopener">前往 GitHub</a></div>
+          </article>
+          <article class="card">
+            <div class="card-top">
+              <div class="card-badges"><span class="badge badge-accent">持续更新</span><span class="badge">19 条</span></div>
+              <span class="card-meta">2026-12-20</span>
+            </div>
+            <div><h3>抖音 AI 收藏整理</h3><p class="card-meta">已收录 19 条实用内容</p></div>
+            <p>按本地模型、GPT 演示、免费 API 签到、软路由与手机技巧分类留底，附实话评价。</p>
+            <div class="card-actions"><a class="btn btn-primary btn-sm" href="/tools/douyin/">查看全部条目</a></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-border">
+      <div class="container">
+        <div class="section-head">
+          <h2>最新文章与实测</h2>
+          <a href="/blog/" class="more-link">查看全部文章 →</a>
+        </div>
+        <div class="post-list">
+          <a href="/blog/us-gift-card-payment.html" class="post-row">
+            <span class="post-date">2026-12-20</span>
+            <div class="post-row-main">
+              <div class="post-row-title">不用虚拟卡，国内银行卡打通美区订阅付款链路（实测）</div>
+              <p class="post-row-desc">苹果美区官网买电子礼品卡，国内银行卡付款，兑换成美区余额，订阅 ChatGPT / Claude 实测走通。</p>
+            </div>
+            <span class="post-cat">付款实测</span>
+          </a>
+          <a href="/blog/claude-rescue-pack.html" class="post-row">
+            <span class="post-date">2026-12-14</span>
+            <div class="post-row-main">
+              <div class="post-row-title">给 Muse 弄个「复活包」：账号出问题，记忆别丢</div>
+              <p class="post-row-desc">每天自动备份记忆到 Google Drive，哪怕更换助手，接上就能继续干活。</p>
+            </div>
+            <span class="post-cat">AI 工作流</span>
+          </a>
+          <a href="/blog/qwen4-35b-a3b-local.html" class="post-row">
+            <span class="post-date">2026-12-14</span>
+            <div class="post-row-main">
+              <div class="post-row-title">Qwen4-35B-A3B 本地部署：24GB 显卡到底够不够？</div>
+              <p class="post-row-desc">真 4bit 实测 131–138 tok/s，显存分配、四套配置与部署命令一篇说清，附英文版。</p>
+            </div>
+            <span class="post-cat">本地部署</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="principle-strip">
+          <div>
+            <h3>为什么不直接放安装包？</h3>
+            <p>安装包体积大、更新快。本站只留经过核对的官网 / GitHub Releases 最新版直链，点击即可下载，来源清楚、永不过期。</p>
+          </div>
+          <a href="/about.html" class="btn btn-secondary">了解这个站 →</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand"><strong>AI观察站</strong> · zhaokefei.com · 一个普通人对 AI 前沿的长期观察与收藏</div>
+      <div class="footer-links">
+        <a href="/tools/">工具库</a>
+        <a href="/blog/">文章</a>
+        <a href="/about.html">关于</a>
+        <a href="/contact.html">联系</a>
+        <a href="/privacy-policy.html">隐私政策</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/assets/site.js"></script>
+  <script>
+    (function () {
+      AISite.loadTools().then(function (list) {
+        const featured = list.filter(t => t.featured).slice(0, 6);
+        if (featured.length) {
+          document.getElementById('home-tools').innerHTML = featured.map(AISite.renderToolCard).join('');
+        }
+      }).catch(function () {});
+    })();
+  </script>
+</body>
+</html>

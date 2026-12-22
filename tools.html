@@ -1,99 +1,21 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI Tools — zhaokefei.com</title>
-<meta name="description" content="Free AI tools built for real-world use. Desktop apps, utilities, and assistants.">
-<link rel="canonical" href="https://zhaokefei.com/tools.html">
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="refresh" content="0;url=/tools/">
+  <title>正在跳转到工具库… | AI观察站</title>
+  <link rel="canonical" href="https://zhaokefei.com/tools/">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body>
-<canvas id="particles"></canvas>
-<div class="page-wrap">
-
-<nav>
-  <div class="nav-inner">
-    <a href="/" class="nav-logo"><span>AI</span> Roundtable</a>
-    <div class="nav-links">
-      <a href="/">Home</a>
-      <a href="tools.html" class="active">Tools</a>
-      <a href="download.html">Download</a>
-      <a href="about.html">About</a>
-      <a href="blog/">Blog</a>
-      <a href="contact.html">Contact</a>
-    </div>
-  </div>
-</nav>
-
-<section class="tools-page-hero">
-  <h1>AI <span style="color:var(--cyan)">Tools</span></h1>
-  <p>Free tools. No accounts. Just download and use.</p>
-</section>
-
-<section class="tools-page-grid">
-  <div class="section-inner">
-
-    <!-- ====== TOOL CARD: Copy this block to add a new tool ====== -->
-    <div class="tool-card featured">
-      <div class="tool-card-badge">Desktop App</div>
-      <div class="tool-card-icon">&#9878;</div>
-      <h3>AI Roundtable</h3>
-      <p class="tool-card-tagline">Multi-Model AI Desktop Assistant</p>
-      <p class="tool-card-desc">Send one question to 4 AI models simultaneously — Claude, Gemini, DeepSeek, GPT-4o. Compare answers side by side. Your API keys. Your data. Your machine.</p>
-      <div class="tool-card-features">
-        <span>Windows</span>
-        <span>Free</span>
-        <span>4 AI Models</span>
-        <span>Local</span>
-        <span>OpenRouter</span>
-      </div>
-      <div class="tool-card-actions">
-        <a href="download.html" class="tool-btn tool-btn-outline">Learn More</a>
-        <a href="download.html" class="tool-btn tool-btn-buy">Download Free</a>
-      </div>
-    </div>
-    <!-- ====== END TOOL CARD ====== -->
-
-    <!-- ====== ADD NEW TOOLS BELOW ====== -->
-
-    <div class="tool-card tool-card-add">
-      <div class="tool-card-icon">+</div>
-      <h3>Add Your Tool</h3>
-      <p class="tool-card-desc">More tools coming. Got an idea? <a href="contact.html">Tell us</a>.</p>
-    </div>
-
-  </div>
-</section>
-
-<footer>
-  <p><span class="footer-name">zhaokefei.com</span> &middot; Built by a truck driver who refused to stop learning.</p>
-  <p style="margin-top:8px;font-size:12px;">
-    <a href="privacy-policy.html">Privacy Policy</a> &middot;
-    <a href="refund-policy.html">Refund Policy</a> &middot;
-    <a href="terms-of-service.html">Terms of Service</a> &middot;
-    <a href="contact.html">Contact</a>
-  </p>
-</footer>
-
-</div>
-
-<script>
-const canvas=document.getElementById('particles'),ctx=canvas.getContext('2d');
-let particles=[],w,h;
-function resize(){w=canvas.width=innerWidth;h=canvas.height=innerHeight}
-addEventListener('resize',resize);resize();
-const colors=['#00f5ff','#ffd700','#00ff9d','#bf5fff'];
-class Particle{
-  constructor(){this.reset()}
-  reset(){this.x=Math.random()*w;this.y=Math.random()*h;this.size=Math.random()*2+1;this.speedX=(Math.random()-.5)*.4;this.speedY=(Math.random()-.5)*.4;this.color=colors[Math.floor(Math.random()*colors.length)];this.alpha=Math.random()*.5+.15}
-  update(){this.x+=this.speedX;this.y+=this.speedY;if(this.x<0||this.x>w||this.y<0||this.y>h)this.reset()}
-  draw(){ctx.beginPath();ctx.arc(this.x,this.y,this.size,0,Math.PI*2);ctx.fillStyle=this.color;ctx.globalAlpha=this.alpha;ctx.fill()}
-}
-for(let i=0;i<70;i++)particles.push(new Particle);
-function animate(){ctx.clearRect(0,0,w,h);particles.forEach(p=>{p.update();p.draw()});requestAnimationFrame(animate)}
-animate();
-</script>
-
+  <main>
+    <article class="article-wrap">
+      <h1>工具页已搬家</h1>
+      <p>旧版工具页已整合到新的工具库：<a href="/tools/">点击前往 /tools/ →</a></p>
+    </article>
+  </main>
+  <script>location.replace('/tools/');</script>
 </body>
 </html>

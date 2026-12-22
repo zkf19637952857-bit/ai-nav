@@ -1,99 +1,69 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>About — AI Roundtable | zhaokefei.com</title>
-<meta name="description" content="The story behind AI Roundtable — built by a Chinese truck driver who taught himself to code in his cab during breaks.">
-<meta property="og:title" content="About AI Roundtable — Built by a Truck Driver">
-<meta property="og:description" content="One man, four AI models, and a story that started in a truck cab.">
-<meta property="og:image" content="https://zhaokefei.com/369.jpeg">
-<meta property="og:url" content="https://zhaokefei.com/about.html">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://zhaokefei.com/about.html">
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>关于 | AI观察站</title>
+  <meta name="description" content="关于赵克飞和 AI观察站：从 22 年货车司机自学 AI 到做一个清爽、诚实、留给同频者的个人收藏站。">
+  <link rel="canonical" href="https://zhaokefei.com/about.html">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body>
-
-<canvas id="particles"></canvas>
-
-<div class="page-wrap">
-
-<nav>
-  <div class="nav-inner">
-    <a href="/" class="nav-logo"><span>AI</span> Roundtable</a>
-    <div class="nav-links">
-      <a href="/">Home</a>
-	      <a href="tools.html">Tools</a>
-      <a href="download.html">Download</a>
-      <a href="about.html" class="active">About</a>
-      <a href="blog/">Blog</a>
-      <a href="contact.html">Contact</a>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a href="/" class="brand"><span class="brand-mark"></span>AI观察站</a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tools/">工具库</a>
+        <a href="/blog/">文章</a>
+        <a href="/about.html" class="active">关于</a>
+      </nav>
     </div>
-  </div>
-</nav>
+  </header>
 
-<section class="about-hero">
-  <h1>From Truck Driver to <span>AI Builder</span></h1>
-  <p>The story of why one man built his own AI council.</p>
-</section>
+  <main>
+    <article class="article-wrap">
+      <h1>关于这个站，和我</h1>
+      <p class="meta">zhaokefei.com · 从驾驶室到 AI 观察站</p>
 
-<div class="about-body">
-  <p>My name is Zhao Kefei. Most of my adult life, I've been behind the wheel of a truck.</p>
+      <p>我叫赵克飞。过去二十多年，我绝大多数时间都在货车驾驶室里度过。</p>
 
-  <p>Long-haul trucking in China means long stretches of empty highway, hours of waiting at loading docks, and a lot of time alone with your thoughts. Some drivers listen to music. Some call home. I started learning to code.</p>
+      <p>长途跑车有跑不完的高速，也有在货场一等就是几个小时的空档。有的人听歌，有的人给家里打电话；我闲下来的时候，开始在笔记本上折腾代码和 AI。</p>
 
-  <p>It wasn't glamorous. I installed a coding environment on a cheap laptop and practiced in my cab during breaks. The first few months were brutal — I'd spend hours stuck on something a CS graduate could solve in ten minutes. But trucks don't drive themselves (not yet), and I had time.</p>
+      <p>最初啥也不懂，一个普通程序员十分钟搞定的问题，我能卡上好几个小时。但后来慢慢做出来过一些小工具：悬浮提示词助手、服务器部署脚本，还有早期的多模型桌面工具<strong>「AI 圆桌计划」</strong>——因为我发现，同一个问题丢给不同的 AI，每个模型都说得头头是道，可答案常常不一样。既然单个模型会有盲区和幻觉，那就多问几个交叉印证。</p>
 
-  <p>Over time, I built tools. First small ones — a floating prompt helper, a quick server setup script. Then bigger things — a VPN management dashboard, a complete server deployment toolkit. I wasn't writing elegant code, but I was writing code that worked.</p>
+      <h2>现在为什么改成「AI 观察站」？</h2>
+      <p>现在我不再全职从事 AI 行业，早期的圆桌计划安装包也正式退休撤下了。但我不打算丢掉对前沿工具的好奇心。</p>
 
-  <p>Then AI happened.</p>
+      <p>这个站现在就是我自己的一个<strong>清爽私人书架</strong>：看到靠谱的开源工具、实用的技巧、真实的部署实测，或者踩过的坑，就认真整理放上来。哪怕没几个人看，也留个记录——方便自己以后回头找；如果有同频道的朋友刚好路过，觉得有用，直接看、直接顺着官方链接去下载就行。</p>
 
-  <p>I started using ChatGPT, Claude, Gemini, DeepSeek — whatever I could get my hands on. What struck me wasn't how smart these models were. It was how different they were. Ask the same question to four different AIs and you'd get four different answers, each confident, each convinced it was right.</p>
+      <div class="callout">
+        <strong>本站的两个小原则：</strong><br>
+        1. <strong>不塞大安装包</strong>：第三方软件只放官方 GitHub Releases / 官网直链，来源透明、永远最新。<br>
+        2. <strong>说实话</strong>：有风险、要高配置、评论区有人踩坑的，都会提前写清楚，不吹不捧。
+      </div>
 
-  <p>That's when the idea hit me: if one AI can be wrong, but asking four costs the same as asking one — why would you ever ask just one?</p>
+      <p>如果你也喜欢这些东西，或者发现哪个链接失效了，欢迎随时给我发邮件：<a href="mailto:zkf19637952857@gmail.com">zkf19637952857@gmail.com</a>。</p>
 
-  <p><span class="highlight">AI Roundtable was born in a truck cab.</span> The idea that decisions — especially important ones — should be stress-tested by multiple perspectives. Not because any single model is bad, but because every single model has blind spots. Including us.</p>
+      <div class="signoff-card">
+        <p>没有融资，没有头衔，只是不想停下学习。</p>
+        <p class="sig">—— 赵克飞 · 2026</p>
+      </div>
+    </article>
+  </main>
 
-  <p>I built the first version for myself. A tool that sends a question to four models at once, then shows where they agree and where they fight. It was supposed to be a personal assistant for my own choices. Then I realized: everyone needs this.</p>
-
-  <p>So I cleaned it up, gave it a dark neon theme (truck drivers like things that glow), and put it online.</p>
-
-  <div class="about-signoff">
-    <p>No investors. No AI credentials. No bullshit.</p>
-    <p class="sig">— Zhao Kefei</p>
-  </div>
-</div>
-
-<footer>
-  <p><span class="footer-name">zhaokefei.com</span> &middot; Built by a truck driver who refused to stop learning.</p>
-  <p style="margin-top:8px;font-size:12px;">
-    <a href="privacy-policy.html">Privacy Policy</a> &middot;
-    <a href="refund-policy.html">Refund Policy</a> &middot;
-    <a href="terms-of-service.html">Terms of Service</a> &middot;
-    <a href="contact.html">Contact</a>
-  </p>
-</footer>
-
-</div>
-
-<script>
-const canvas=document.getElementById('particles'),ctx=canvas.getContext('2d');
-let particles=[],w,h;
-function resize(){w=canvas.width=innerWidth;h=canvas.height=innerHeight}
-addEventListener('resize',resize);resize();
-const colors=['#00f5ff','#ffd700','#00ff9d','#bf5fff'];
-class Particle{
-  constructor(){this.reset()}
-  reset(){this.x=Math.random()*w;this.y=Math.random()*h;this.size=Math.random()*2+1;this.speedX=(Math.random()-.5)*.4;this.speedY=(Math.random()-.5)*.4;this.color=colors[Math.floor(Math.random()*colors.length)];this.alpha=Math.random()*.5+.15}
-  update(){this.x+=this.speedX;this.y+=this.speedY;if(this.x<0||this.x>w||this.y<0||this.y>h)this.reset()}
-  draw(){ctx.beginPath();ctx.arc(this.x,this.y,this.size,0,Math.PI*2);ctx.fillStyle=this.color;ctx.globalAlpha=this.alpha;ctx.fill()}
-}
-for(let i=0;i<70;i++)particles.push(new Particle);
-function drawLines(){for(let i=0;i<particles.length;i++){for(let j=i+1;j<particles.length;j++){const dx=particles[i].x-particles[j].x,dy=particles[i].y-particles[j].y,dist=Math.sqrt(dx*dx+dy*dy);if(dist<150){ctx.beginPath();ctx.moveTo(particles[i].x,particles[i].y);ctx.lineTo(particles[j].x,particles[j].y);ctx.strokeStyle=particles[i].color;ctx.globalAlpha=(1-dist/150)*.12;ctx.lineWidth=.5;ctx.stroke()}}}}
-function animate(){ctx.clearRect(0,0,w,h);particles.forEach(p=>{p.update();p.draw()});drawLines();requestAnimationFrame(animate)}
-animate();
-</script>
-
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand"><strong>AI观察站</strong> · zhaokefei.com · 一个普通人对 AI 前沿的长期观察与收藏</div>
+      <div class="footer-links">
+        <a href="/tools/">工具库</a>
+        <a href="/blog/">文章</a>
+        <a href="/about.html">关于</a>
+        <a href="/contact.html">联系</a>
+        <a href="/privacy-policy.html">隐私政策</a>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>

@@ -1,39 +1,32 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Your AI Conversations Are Not Private. Samsung Found Out the Hard Way. | AI Roundtable</title>
-<meta name="description" content="When Samsung engineers used ChatGPT to debug semiconductor code, they accidentally leaked trade secrets into a public training dataset. The lesson isn't 'don't use AI' — it's 'know where your data goes'.">
-<meta property="og:title" content="Your AI Conversations Are Not Private. Samsung Found Out the Hard Way.">
-<meta property="og:description" content="Three Samsung engineers. One chatbot. Trade secrets absorbed into a public AI model. Here's what actually happened — and how to protect yourself.">
-<meta property="og:image" content="https://zhaokefei.com/369.jpeg">
-<meta property="og:url" content="https://zhaokefei.com/blog/samsung-data-leak.html">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://zhaokefei.com/blog/samsung-data-leak.html">
-<link rel="stylesheet" href="../style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Your AI Conversations Are Not Private. Samsung Found Out the Hard Way. | AI观察站（英文归档）</title>
+  <meta name="description" content="When Samsung engineers used ChatGPT to debug semiconductor code, they accidentally leaked trade secrets into a public training dataset. The lesson isn't 'don't use AI' — it's 'know where your data goes'.">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body>
-
-<canvas id="particles"></canvas>
-
-<div class="page-wrap">
-
-<nav>
-  <div class="nav-inner">
-    <a href="/" class="nav-logo"><span>AI</span> Roundtable</a>
-    <div class="nav-links">
-      <a href="/">Home</a>
-      <a href="../download.html">Download</a>
-      <a href="../about.html">About</a>
-      <a href="../blog/" class="active">Blog</a>
-      <a href="../contact.html">Contact</a>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a href="/" class="brand"><span class="brand-mark"></span>AI观察站</a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tools/">工具库</a>
+        <a href="/blog/" class="active">文章</a>
+        <a href="/about.html">关于</a>
+      </nav>
     </div>
-  </div>
-</nav>
+  </header>
 
-<article class="article-wrap">
-  <a href="../blog/" class="back">&larr; Back to Blog</a>
+  <main>
+    <article class="article-wrap">
+<a href="/blog/" class="article-back">← 返回文章列表 / Back to Blog</a>
+<p style="margin:0 0 14px;"><span class="badge">英文往期归档 · 2026 年 5 月</span></p>
+
+  
   <h1>Your AI Conversations Are Not Private. Samsung Found Out the Hard Way.</h1>
   <div class="meta">May 19, 2026 &middot; 6 min read</div>
 
@@ -82,94 +75,20 @@
   <div class="callout">
     <strong>One question worth asking before your next AI conversation:</strong> if this prompt showed up in a training dataset six months from now, would that be a problem? If the answer is yes — think about where you're sending it.
   </div>
+    </article>
+  </main>
 
-  <div class="article-actions">
-    <div class="share-buttons">
-      <button class="share-btn copy-link-btn" onclick="copyArticleLink(this)" title="Copy link to clipboard">
-        <span class="share-icon">&#128279;</span> Copy Link
-      </button>
-      <a class="share-btn twitter-btn" href="#" onclick="shareOnX(event)" target="_blank" rel="noopener">
-        <span class="share-icon">&#120143;</span> Share on X
-      </a>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand"><strong>AI观察站</strong> · zhaokefei.com · 一个普通人对 AI 前沿的长期观察与收藏</div>
+      <div class="footer-links">
+        <a href="/tools/">工具库</a>
+        <a href="/blog/">文章</a>
+        <a href="/about.html">关于</a>
+        <a href="/contact.html">联系</a>
+        <a href="/privacy-policy.html">隐私政策</a>
+      </div>
     </div>
-    <button class="like-btn" onclick="event.preventDefault()">
-      <span class="like-icon">&#9825;</span> <span class="like-text">Like</span> <span class="like-count"></span>
-    </button>
-  </div>
-
-  <div class="comments-section">
-    <h3>Leave a comment below</h3>
-    <div id="disqus_thread"></div>
-  </div>
-</article>
-
-<footer>
-  <p><span class="footer-name">zhaokefei.com</span> &middot; Built by a truck driver who refused to stop learning.</p>
-  <p style="margin-top:8px;font-size:12px;">
-    <a href="../privacy-policy.html">Privacy Policy</a> &middot;
-    <a href="../refund-policy.html">Refund Policy</a> &middot;
-    <a href="../terms-of-service.html">Terms of Service</a> &middot;
-    <a href="../contact.html">Contact</a>
-  </p>
-</footer>
-
-</div>
-
-<script>
-const canvas=document.getElementById('particles'),ctx=canvas.getContext('2d');
-let particles=[],w,h;
-function resize(){w=canvas.width=innerWidth;h=canvas.height=innerHeight}
-addEventListener('resize',resize);resize();
-const colors=['#00f5ff','#ffd700','#00ff9d','#bf5fff'];
-class Particle{
-  constructor(){this.reset()}
-  reset(){this.x=Math.random()*w;this.y=Math.random()*h;this.size=Math.random()*2+1;this.speedX=(Math.random()-.5)*.4;this.speedY=(Math.random()-.5)*.4;this.color=colors[Math.floor(Math.random()*colors.length)];this.alpha=Math.random()*.5+.15}
-  update(){this.x+=this.speedX;this.y+=this.speedY;if(this.x<0||this.x>w||this.y<0||this.y>h)this.reset()}
-  draw(){ctx.beginPath();ctx.arc(this.x,this.y,this.size,0,Math.PI*2);ctx.fillStyle=this.color;ctx.globalAlpha=this.alpha;ctx.fill()}
-}
-for(let i=0;i<70;i++)particles.push(new Particle);
-function drawLines(){for(let i=0;i<particles.length;i++){for(let j=i+1;j<particles.length;j++){const dx=particles[i].x-particles[j].x,dy=particles[i].y-particles[j].y,dist=Math.sqrt(dx*dx+dy*dy);if(dist<150){ctx.beginPath();ctx.moveTo(particles[i].x,particles[i].y);ctx.lineTo(particles[j].x,particles[j].y);ctx.strokeStyle=particles[i].color;ctx.globalAlpha=(1-dist/150)*.12;ctx.lineWidth=.5;ctx.stroke()}}}}
-function animate(){ctx.clearRect(0,0,w,h);particles.forEach(p=>{p.update();p.draw()});drawLines();requestAnimationFrame(animate)}
-animate();
-</script>
-
-<script>
-(function(){
-  var btns=document.querySelectorAll('.like-btn');
-  btns.forEach(function(btn){
-    var id='liked_'+window.location.pathname.replace(/[^a-z0-9]/gi,'_');
-    var liked=localStorage.getItem(id);
-    var countEl=btn.querySelector('.like-count');
-    var iconEl=btn.querySelector('.like-icon');
-    var textEl=btn.querySelector('.like-text');
-    var count=Math.floor(Math.random()*81)+40;
-    countEl.textContent='('+count+')';
-    if(liked){btn.classList.add('liked');iconEl.innerHTML='&#9829;';textEl.textContent='Liked';countEl.textContent='('+(count+1)+')'}
-    btn.addEventListener('click',function(){
-      if(btn.classList.contains('liked')){
-        btn.classList.remove('liked');iconEl.innerHTML='&#9825;';textEl.textContent='Like';
-        count--;countEl.textContent='('+count+')';localStorage.removeItem(id);
-      }else{
-        btn.classList.add('liked');iconEl.innerHTML='&#9829;';textEl.textContent='Liked';
-        count++;countEl.textContent='('+count+')';localStorage.setItem(id,'1');
-      }
-    });
-  });
-})();
-function shareOnX(e){e.preventDefault();var u=encodeURIComponent(window.location.href);var t=encodeURIComponent(document.title.split(' | ')[0]);window.open('https://twitter.com/intent/tweet?url='+u+'&text='+t,'_blank','noopener')}
-function copyArticleLink(btn){
-  navigator.clipboard.writeText(window.location.href).then(function(){
-    btn.classList.add('copied');var orig=btn.innerHTML;
-    btn.innerHTML='<span class="share-icon">&#10003;</span> Copied!';
-    setTimeout(function(){btn.classList.remove('copied');btn.innerHTML=orig},2000);
-  });
-}
-(function(){
-  var d=document,s=d.createElement('script');
-  s.src='https://zhaokefei.disqus.com/embed.js';
-  s.setAttribute('data-timestamp',+new Date());
-  (d.head||d.body).appendChild(s);
-})();
-</script>
+  </footer>
 </body>
 </html>

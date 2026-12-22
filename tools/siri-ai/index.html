@@ -1,19 +1,29 @@
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Siri 大模型：让 Siri 接入 DeepSeek、GPT、Gemini | AI观察站</title><meta name="description" content="用 SAIR 开源模块让国行 Apple 智能的 Siri、写作工具和视觉智能调用 DeepSeek、GPT、Gemini 等自定义模型，支持 Shadowrocket 小火箭，不需要自建服务器。"><style>
-body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:920px;margin:0 auto;padding:24px 18px 60px;line-height:1.7;color:#1a1a1a;background:#fff}
-nav{display:flex;gap:18px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid #eee;margin-bottom:28px}nav a{color:#333;text-decoration:none;font-weight:600}
-h1{font-size:30px}h2{font-size:21px;margin:0 0 6px}.meta{color:#888;font-size:14px}
-.card{border:1px solid #e5e5e5;border-radius:14px;padding:20px;margin:18px 0}
-a{color:#0b57d0}.btn{display:inline-block;padding:12px 20px;border:1px solid #0b57d0;border-radius:10px;background:#0b57d0;color:#fff;text-decoration:none;font-weight:700;font-size:16px;margin:6px 8px 6px 0}
-.btn.ghost{background:#fff;color:#0b57d0}
-.badge{display:inline-block;padding:2px 10px;border-radius:20px;background:#f0f0f0;font-size:13px;margin:2px}
-.warnbox{border:1px solid #f0c36d;background:#fff8e6;border-radius:12px;padding:14px 18px;margin:14px 0}
-pre{background:#111;color:#eee;padding:14px;border-radius:10px;overflow:auto;font-size:13px;white-space:pre-wrap;word-break:break-all}
-code{background:#f4f4f4;padding:1px 6px;border-radius:5px;font-size:14px}
-table{border-collapse:collapse;width:100%}td,th{border:1px solid #e5e5e5;padding:8px;text-align:left;font-size:15px}
-footer{margin-top:50px;color:#999;font-size:14px;border-top:1px solid #eee;padding-top:16px}
-@media(max-width:600px){h1{font-size:24px}.card{padding:16px}.btn{display:block;text-align:center}}
-</style></head><body>
-<nav><a href="/">AI观察站</a><a href="/blog/">文章</a><a href="/tools/">GitHub AI 工具中心</a><a href="/about.html">关于</a></nav>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Siri 大模型：让 Siri 接入 DeepSeek、GPT、Gemini | AI观察站</title>
+  <meta name="description" content="用 SAIR 开源模块让国行 Apple 智能的 Siri、写作工具和视觉智能调用 DeepSeek、GPT、Gemini 等自定义模型，支持 Shadowrocket 小火箭，不需要自建服务器。">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a href="/" class="brand"><span class="brand-mark"></span>AI观察站</a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tools/" class="active">工具库</a>
+        <a href="/blog/">文章</a>
+        <a href="/about.html">关于</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <article class="article-wrap">
+<a href="/tools/" class="article-back">← 返回工具库</a>
 <h1>Siri 大模型：让 Siri 接入 DeepSeek、GPT、Gemini</h1>
 <p>让国行 Apple 智能的 Siri、写作工具和视觉智能，调用你自己的 AI 模型。手机本地代理脚本完成，不需要自建服务器；模型 API 按量付费。</p>
 <p><span class="badge">开源项目</span><span class="badge">第三方适配方案</span><span class="badge">不需要服务器</span><span class="badge">iOS 27.3+</span></p>
@@ -21,8 +31,8 @@ footer{margin-top:50px;color:#999;font-size:14px;border-top:1px solid #eee;paddi
 
 <section class="card"><h2>一键安装（小火箭 Shadowrocket）</h2>
 <p>在 iPhone Safari 打开本页，点下面按钮唤醒小火箭导入官方模块：</p>
-<a class="btn" href="shadowrocket://install?module=https%3A%2F%2Fraw.githubusercontent.com%2Fboitar%2Fsair%2Fmain%2Fshadowrocket%2Fsair.sgmodule">一键安装到小火箭</a>
-<a class="btn ghost" href="https://boitar.github.io/sair/" target="_blank" rel="noopener">官方安装中心</a>
+<a class="btn btn-primary btn-sm" href="shadowrocket://install?module=https%3A%2F%2Fraw.githubusercontent.com%2Fboitar%2Fsair%2Fmain%2Fshadowrocket%2Fsair.sgmodule">一键安装到小火箭</a>
+<a class="btn btn-secondary btn-sm" href="https://boitar.github.io/sair/" target="_blank" rel="noopener">官方安装中心</a>
 <p>官方模块原始地址（手动导入时粘贴）：</p>
 <pre>https://raw.githubusercontent.com/boitar/sair/main/shadowrocket/sair.sgmodule</pre>
 </section>
@@ -96,5 +106,20 @@ fallback=true</pre>
 </ul>
 <p>官方仓库：<a href="https://github.com/boitar/sair" target="_blank" rel="noopener">boitar/sair</a> · <a href="https://boitar.github.io/sair/" target="_blank" rel="noopener">官方安装中心</a> · 备选 <a href="https://github.com/githubdulong/Script/tree/master/BabyBackup/siri-llm" target="_blank" rel="noopener">Siri-LLM</a>。版本更新以官方仓库为准。</p>
 </section>
-<footer>AI观察站 · Siri 大模型项目页，教程整理自官方仓库，不收集任何密钥。</footer>
-</body></html>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand"><strong>AI观察站</strong> · zhaokefei.com · 一个普通人对 AI 前沿的长期观察与收藏</div>
+      <div class="footer-links">
+        <a href="/tools/">工具库</a>
+        <a href="/blog/">文章</a>
+        <a href="/about.html">关于</a>
+        <a href="/contact.html">联系</a>
+        <a href="/privacy-policy.html">隐私政策</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

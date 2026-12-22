@@ -1,85 +1,50 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Contact — AI Roundtable | zhaokefei.com</title>
-<meta name="description" content="Contact AI Roundtable. Reach us by email for support, inquiries, or feedback.">
-<meta property="og:title" content="Contact — AI Roundtable">
-<meta property="og:description" content="Get in touch with the team behind AI Roundtable.">
-<meta property="og:image" content="https://zhaokefei.com/369.jpeg">
-<meta property="og:url" content="https://zhaokefei.com/contact.html">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://zhaokefei.com/contact.html">
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>联系 | AI观察站</title>
+  <meta name="description" content="联系赵克飞（AI观察站 zhaokefei.com）。">
+  <link rel="canonical" href="https://zhaokefei.com/contact.html">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body>
-
-<canvas id="particles"></canvas>
-
-<div class="page-wrap">
-
-<nav>
-  <div class="nav-inner">
-    <a href="/" class="nav-logo"><span>AI</span> Roundtable</a>
-    <div class="nav-links">
-      <a href="/">Home</a>
-	      <a href="tools.html">Tools</a>
-      <a href="download.html">Download</a>
-      <a href="about.html">About</a>
-      <a href="blog/">Blog</a>
-      <a href="contact.html" class="active">Contact</a>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a href="/" class="brand"><span class="brand-mark"></span>AI观察站</a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tools/">工具库</a>
+        <a href="/blog/">文章</a>
+        <a href="/about.html">关于</a>
+      </nav>
     </div>
-  </div>
-</nav>
+  </header>
 
-<section class="about-hero">
-  <h1>Get in <span>Touch</span></h1>
-  <p>We respond within 24 hours on business days.</p>
-</section>
+  <main>
+    <article class="article-wrap">
+      <h1>联系我</h1>
+      <p class="meta">欢迎交流、纠错或推荐好用工具</p>
+      <p>如果你发现站内某个链接失效了、有想推荐的开源好工具，或者想交流 AI 使用心得，随时发邮件给我：</p>
+      <div class="card-static">
+        <p style="margin:0;font-size:1.15rem;font-weight:600;"><a href="mailto:zkf19637952857@gmail.com">zkf19637952857@gmail.com</a></p>
+        <p class="meta-line" style="margin:8px 0 0;">看到后一般会在 1–2 天内回复。</p>
+      </div>
+    </article>
+  </main>
 
-<div class="about-body" style="text-align:center;">
-  <p style="font-size:17px;margin-bottom:8px;">For support, sales inquiries, or any questions about AI Roundtable.</p>
-  <p style="color:#6b7a8f;font-size:14px;">We respond within 24 hours on business days.</p>
-
-  <p style="margin-top:28px;font-size:20px;font-weight:600;">
-    <a href="mailto:zkf19637952857@gmail.com">zkf19637952857@gmail.com</a>
-  </p>
-
-  <p style="margin-top:28px;color:#6b7a8f;font-size:14px;">
-    When contacting us, please include your order reference if applicable.
-  </p>
-</div>
-
-<footer>
-  <p><span class="footer-name">zhaokefei.com</span> &middot; Built by a truck driver who refused to stop learning.</p>
-  <p style="margin-top:8px;font-size:12px;">
-    <a href="privacy-policy.html">Privacy Policy</a> &middot;
-    <a href="refund-policy.html">Refund Policy</a> &middot;
-    <a href="terms-of-service.html">Terms of Service</a> &middot;
-    <a href="contact.html">Contact</a>
-  </p>
-</footer>
-
-</div>
-
-<script>
-const canvas=document.getElementById('particles'),ctx=canvas.getContext('2d');
-let particles=[],w,h;
-function resize(){w=canvas.width=innerWidth;h=canvas.height=innerHeight}
-addEventListener('resize',resize);resize();
-const colors=['#00f5ff','#ffd700','#00ff9d','#bf5fff'];
-class Particle{
-  constructor(){this.reset()}
-  reset(){this.x=Math.random()*w;this.y=Math.random()*h;this.size=Math.random()*2+1;this.speedX=(Math.random()-.5)*.4;this.speedY=(Math.random()-.5)*.4;this.color=colors[Math.floor(Math.random()*colors.length)];this.alpha=Math.random()*.5+.15}
-  update(){this.x+=this.speedX;this.y+=this.speedY;if(this.x<0||this.x>w||this.y<0||this.y>h)this.reset()}
-  draw(){ctx.beginPath();ctx.arc(this.x,this.y,this.size,0,Math.PI*2);ctx.fillStyle=this.color;ctx.globalAlpha=this.alpha;ctx.fill()}
-}
-for(let i=0;i<70;i++)particles.push(new Particle);
-function drawLines(){for(let i=0;i<particles.length;i++){for(let j=i+1;j<particles.length;j++){const dx=particles[i].x-particles[j].x,dy=particles[i].y-particles[j].y,dist=Math.sqrt(dx*dx+dy*dy);if(dist<150){ctx.beginPath();ctx.moveTo(particles[i].x,particles[i].y);ctx.lineTo(particles[j].x,particles[j].y);ctx.strokeStyle=particles[i].color;ctx.globalAlpha=(1-dist/150)*.12;ctx.lineWidth=.5;ctx.stroke()}}}}
-function animate(){ctx.clearRect(0,0,w,h);particles.forEach(p=>{p.update();p.draw()});drawLines();requestAnimationFrame(animate)}
-animate();
-</script>
-
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand"><strong>AI观察站</strong> · zhaokefei.com · 一个普通人对 AI 前沿的长期观察与收藏</div>
+      <div class="footer-links">
+        <a href="/tools/">工具库</a>
+        <a href="/blog/">文章</a>
+        <a href="/about.html">关于</a>
+        <a href="/contact.html">联系</a>
+        <a href="/privacy-policy.html">隐私政策</a>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>
