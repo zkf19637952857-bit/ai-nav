@@ -35,6 +35,24 @@
             <p class="hero-eyebrow">zhaokefei.com · 个人 AI 收藏与记录</p>
             <h1>留住好工具，<br>记录真想法。</h1>
             <p class="hero-lead">不追热点焦虑，只留自己看过、试过、觉得靠谱的 AI 工具、开源项目与实测笔记。同频的人来了，直接查、直接看、直达官方最新版下载。</p>
+            <div class="hero-search" id="hero-search-wrap">
+              <div class="search-box search-box-full" id="hero-search-box">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input id="hero-search" class="search-input" type="search" placeholder="全站快搜：工具、抖音收藏、破甲目录、文章…" autocomplete="off" aria-label="全站搜索">
+                <kbd class="search-kbd" aria-hidden="true">/</kbd>
+                <button type="button" class="search-clear" id="hero-search-clear" aria-label="清空搜索" hidden>×</button>
+              </div>
+              <div class="quick-tags" aria-label="常用搜索词">
+                <span class="quick-tags-label">快捷找：</span>
+                <button type="button" class="quick-tag" data-q="免费">免费额度</button>
+                <button type="button" class="quick-tag" data-q="qwen">本地模型</button>
+                <button type="button" class="quick-tag" data-q="siri">Siri</button>
+                <button type="button" class="quick-tag" data-q="控屏">控屏</button>
+                <button type="button" class="quick-tag" data-q="叠号">叠号</button>
+                <button type="button" class="quick-tag" data-q="付款">付款</button>
+              </div>
+              <div class="search-results-panel" id="hero-search-results" hidden></div>
+            </div>
             <div class="hero-actions">
               <a href="/tools/" class="btn btn-primary">浏览工具库</a>
               <a href="/blog/" class="btn btn-secondary">阅读文章与实测</a>
@@ -149,12 +167,101 @@
   <script src="/assets/site.js"></script>
   <script>
     (function () {
+      const homeGrid = document.getElementById('home-tools');
+      let featuredTools = [];
+
+      function renderHomeTools() {
+        if (!featuredTools.length) return;
+        const sorted = featuredTools.slice().sort((a, b) => (AISite.isStarred(b.id) ? 1 : 0) - (AISite.isStarred(a.id) ? 1 : 0));
+        homeGrid.innerHTML = sorted.slice(0, 6).map(AISite.renderToolCard).join('');
+      }
+
+      homeGrid.addEventListener('click', function (e) {
+        const starBtn = e.target.closest('.star-btn');
+        if (!starBtn) return;
+        e.preventDefault();
+        AISite.toggleStar(starBtn.dataset.star);
+        renderHomeTools();
+      });
+
       AISite.loadTools().then(function (list) {
-        const featured = list.filter(t => t.featured).slice(0, 6);
-        if (featured.length) {
-          document.getElementById('home-tools').innerHTML = featured.map(AISite.renderToolCard).join('');
-        }
+        featuredTools = list.filter(t => t.featured);
+        renderHomeTools();
       }).catch(function () {});
+
+      /* Hero Global Search */
+      const searchWrap = document.getElementById('hero-search-wrap');
+      const searchBox = document.getElementById('hero-search-box');
+      const searchInput = document.getElementById('hero-search');
+      const clearBtn = document.getElementById('hero-search-clear');
+      const panel = document.getElementById('hero-search-results');
+      let allItems = null;
+      let loading = false;
+
+      function ensureItems() {
+        if (allItems !== null) return Promise.resolve(allItems);
+        if (loading) return Promise.resolve([]);
+        loading = true;
+        return AISite.loadAllSearchItems().then(items => {
+          allItems = items;
+          loading = false;
+          return items;
+        }).catch(() => {
+          allItems = [];
+          loading = false;
+          return [];
+        });
+      }
+
+      function renderResults() {
+        const q = (searchInput.value || '').trim();
+        searchBox.classList.toggle('has-value', Boolean(q));
+        clearBtn.hidden = !q;
+        if (!q) {
+          panel.hidden = true;
+          panel.innerHTML = '';
+          return;
+        }
+        panel.hidden = false;
+        if (allItems === null) {
+          panel.innerHTML = '<div class="search-empty">正在检索全站收藏…</div>';
+          ensureItems().then(renderResults);
+          return;
+        }
+        const hits = allItems.filter(item =>
+          AISite.matchQuery([item.title, item.summary, item.category, item.typeLabel, item.keywords].join(' '), q)
+        );
+        if (!hits.length) {
+          panel.innerHTML = `<div class="search-empty">没找到「${AISite.esc(q)}」相关条目，换个短词试试（如：免费、Qwen、Siri）。</div>`;
+          return;
+        }
+        const shown = hits.slice(0, 12);
+        const tail = hits.length > shown.length ? `<div class="search-results-meta">仅显示前 ${shown.length} 条，共 ${hits.length} 条匹配</div>` : '';
+        panel.innerHTML = `<div class="search-results-meta">找到 ${hits.length} 条匹配（涵盖工具库、抖音收藏、破甲目录与文章）</div>`
+          + shown.map(AISite.renderSearchHit).join('')
+          + tail;
+      }
+
+      searchInput.addEventListener('focus', () => { ensureItems(); if (searchInput.value.trim()) renderResults(); });
+      searchInput.addEventListener('input', renderResults);
+      clearBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        renderResults();
+        searchInput.focus();
+      });
+      searchWrap.querySelectorAll('.quick-tag').forEach(btn => {
+        btn.addEventListener('click', () => {
+          searchInput.value = btn.dataset.q || btn.textContent;
+          ensureItems().then(renderResults);
+          searchInput.focus();
+        });
+      });
+      document.addEventListener('click', e => {
+        if (!searchWrap.contains(e.target)) {
+          panel.hidden = true;
+        }
+      });
+      AISite.bindGlobalShortcut(searchInput);
     })();
   </script>
 </body>

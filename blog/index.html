@@ -32,7 +32,16 @@
 
     <section class="section" style="padding-top: 0;">
       <div class="container">
-        <div class="post-list">
+        <div class="blog-search-bar">
+          <div class="search-box" id="blog-search-box">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="blog-search" class="search-input" type="search" placeholder="搜索文章（含英文往期归档）…" autocomplete="off" aria-label="搜索文章">
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+            <button type="button" class="search-clear" id="blog-search-clear" aria-label="清空搜索" hidden>×</button>
+          </div>
+          <span class="meta-line" id="blog-count"></span>
+        </div>
+        <div class="post-list" id="cn-post-list">
           <a href="/blog/us-gift-card-payment.html" class="post-row">
             <span class="post-date">2026-12-20</span>
             <div class="post-row-main">
@@ -152,5 +161,54 @@
       </div>
     </div>
   </footer>
+  <script src="/assets/site.js"></script>
+  <script>
+    (function () {
+      const box = document.getElementById('blog-search-box');
+      const input = document.getElementById('blog-search');
+      const clearBtn = document.getElementById('blog-search-clear');
+      const countEl = document.getElementById('blog-count');
+      const cnRows = Array.from(document.querySelectorAll('#cn-post-list .post-row'));
+      const archiveBox = document.querySelector('.archive-box');
+      const enRows = archiveBox ? Array.from(archiveBox.querySelectorAll('.post-row')) : [];
+      const total = cnRows.length + enRows.length;
+
+      function render() {
+        const q = (input.value || '').trim();
+        box.classList.toggle('has-value', Boolean(q));
+        clearBtn.hidden = !q;
+
+        let cnShown = 0;
+        let enShown = 0;
+        cnRows.forEach(r => {
+          const ok = AISite.matchQuery(r.textContent, q);
+          r.hidden = !ok;
+          if (ok) cnShown++;
+        });
+        enRows.forEach(r => {
+          const ok = AISite.matchQuery(r.textContent, q);
+          r.hidden = !ok;
+          if (ok) enShown++;
+        });
+
+        if (archiveBox) {
+          if (q && enShown > 0) archiveBox.open = true;
+          if (!q) archiveBox.open = false;
+        }
+        countEl.textContent = q
+          ? `匹配 ${cnShown + enShown} / ${total} 篇（中文 ${cnShown}，英文归档 ${enShown}）`
+          : `共 ${cnRows.length} 篇中文实测 · ${enRows.length} 篇英文归档`;
+      }
+
+      input.addEventListener('input', render);
+      clearBtn.addEventListener('click', () => {
+        input.value = '';
+        render();
+        input.focus();
+      });
+      AISite.bindGlobalShortcut(input);
+      render();
+    })();
+  </script>
 </body>
 </html>
