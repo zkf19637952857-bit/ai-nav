@@ -1,6 +1,6 @@
 # AI观察站 · zhaokefei.com
 
-赵克飞的个人 AI 收藏与记录站（纯静态 HTML / CSS / JS，推送到 `main` 即由 Vercel 自动部署）。
+赵科飞的个人 AI 收藏与记录站（纯静态 HTML / CSS / JS，推送到 `main` 即由 Vercel 自动部署）。
 
 ## 目录说明
 
