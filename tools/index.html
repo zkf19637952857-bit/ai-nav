@@ -30,25 +30,47 @@
       </div>
     </section>
 
-    <section class="section" style="padding-top: 0;">
-      <div class="container">
-        <div class="filter-bar">
-          <div class="filter-pills" id="filter-pills" role="tablist" aria-label="工具分类">
-            <button class="pill-btn active" data-cat="all" type="button">全部</button>
-            <button class="pill-btn" data-cat="desktop" type="button">效率与桌面</button>
-            <button class="pill-btn" data-cat="mobile" type="button">手机与技巧</button>
-            <button class="pill-btn" data-cat="free-api" type="button">免费额度</button>
-            <button class="pill-btn" data-cat="directory" type="button">目录合集</button>
-            <button class="pill-btn" data-cat="local-ai" type="button">本地与推理</button>
-            <button class="pill-btn" data-cat="opensource" type="button">开源资源</button>
+    <div class="tools-toolbar">
+      <div class="container toolbar-inner">
+        <div class="toolbar-top">
+          <div class="search-box" id="tool-search-box">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="tool-search" class="search-input" type="search" placeholder="搜索工具、功能、平台（如：免费 mac）…" autocomplete="off" aria-label="搜索工具">
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+            <button type="button" class="search-clear" id="tool-search-clear" aria-label="清空搜索" hidden>×</button>
           </div>
-          <input id="tool-search" class="search-input" type="search" placeholder="搜索工具、关键词或平台…">
+          <div class="view-switch" id="view-switch" role="group" aria-label="视图切换">
+            <button class="view-btn" data-view="compact" type="button">清单</button>
+            <button class="view-btn" data-view="grid" type="button">卡片</button>
+          </div>
         </div>
+        <div class="filter-pills" id="filter-pills" role="tablist" aria-label="工具分类">
+          <button class="pill-btn active" data-cat="all" type="button">全部 <span class="pill-count"></span></button>
+          <button class="pill-btn pill-star" data-cat="starred" type="button" id="pill-starred" hidden>★ 常用 <span class="pill-count"></span></button>
+          <button class="pill-btn" data-cat="desktop" type="button">效率与桌面 <span class="pill-count"></span></button>
+          <button class="pill-btn" data-cat="mobile" type="button">手机与技巧 <span class="pill-count"></span></button>
+          <button class="pill-btn" data-cat="free-api" type="button">免费额度 <span class="pill-count"></span></button>
+          <button class="pill-btn" data-cat="directory" type="button">目录合集 <span class="pill-count"></span></button>
+          <button class="pill-btn" data-cat="local-ai" type="button">本地与推理 <span class="pill-count"></span></button>
+          <button class="pill-btn" data-cat="opensource" type="button">开源资源 <span class="pill-count"></span></button>
+        </div>
+      </div>
+    </div>
 
+    <section class="section" style="padding-top: 8px;">
+      <div class="container">
         <div class="tools-grid" id="tools-grid">
           <div class="empty-state">正在加载工具清单…</div>
         </div>
-        <p class="meta-line" id="tools-count" style="margin-top: 16px;"></p>
+        <p class="meta-line" id="tools-count" style="margin-top: 14px;"></p>
+
+        <section class="cross-hits" id="cross-hits" hidden>
+          <div class="cross-hits-head">
+            <h2>站内其他收藏匹配</h2>
+            <span class="meta-line" id="cross-hits-count"></span>
+          </div>
+          <div class="cross-hits-list" id="cross-hits-list"></div>
+        </section>
 
         <details class="archive-box" id="workbench">
           <summary>
@@ -134,34 +156,155 @@
   <script>
     (function () {
       let allTools = [];
+      let extraIndex = [];
       let activeCat = 'all';
-      const grid = document.getElementById('tools-grid');
-      const countEl = document.getElementById('tools-count');
-      const searchEl = document.getElementById('tool-search');
-
-      function render() {
-        const q = (searchEl.value || '').trim().toLowerCase();
-        const filtered = allTools.filter(t => {
-          const catOk = activeCat === 'all' || t.category === activeCat;
-          if (!catOk) return false;
-          if (!q) return true;
-          const hay = [t.title, t.subtitle, t.summary, t.note, t.categoryLabel, ...(t.tags || []).map(x => x.label)].join(' ').toLowerCase();
-          return hay.includes(q);
-        });
-        grid.innerHTML = filtered.length
-          ? filtered.map(AISite.renderToolCard).join('')
-          : '<div class="empty-state">没有找到匹配的工具，换个关键词或切回「全部」试试。</div>';
-        countEl.textContent = `当前显示 ${filtered.length} / ${allTools.length} 项收录`;
+      const VIEW_KEY = 'ai-tools-view-v1';
+      let view = 'grid';
+      try {
+        const saved = localStorage.getItem(VIEW_KEY);
+        if (saved === 'compact' || saved === 'grid') {
+          view = saved;
+        } else if (window.matchMedia && window.matchMedia('(max-width: 640px)').matches) {
+          view = 'compact';
+        }
+      } catch (e) {
+        if (window.matchMedia && window.matchMedia('(max-width: 640px)').matches) {
+          view = 'compact';
+        }
       }
 
-      document.getElementById('filter-pills').addEventListener('click', function (e) {
+      const grid = document.getElementById('tools-grid');
+      const countEl = document.getElementById('tools-count');
+      const searchBox = document.getElementById('tool-search-box');
+      const searchEl = document.getElementById('tool-search');
+      const clearEl = document.getElementById('tool-search-clear');
+      const pillsEl = document.getElementById('filter-pills');
+      const starredPill = document.getElementById('pill-starred');
+      const viewSwitch = document.getElementById('view-switch');
+      const crossHitsEl = document.getElementById('cross-hits');
+      const crossHitsList = document.getElementById('cross-hits-list');
+      const crossHitsCount = document.getElementById('cross-hits-count');
+
+      function updateViewUI() {
+        grid.className = view === 'compact' ? 'tools-compact' : 'tools-grid';
+        viewSwitch.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+      }
+
+      function updateCounts() {
+        const stars = AISite.getStars();
+        const starCount = allTools.filter(t => stars.includes(t.id)).length;
+        starredPill.hidden = starCount === 0 && activeCat !== 'starred';
+        pillsEl.querySelectorAll('.pill-btn').forEach(btn => {
+          const cat = btn.dataset.cat;
+          let n = 0;
+          if (cat === 'all') n = allTools.length;
+          else if (cat === 'starred') n = starCount;
+          else n = allTools.filter(t => t.category === cat).length;
+          const span = btn.querySelector('.pill-count');
+          if (span) span.textContent = n;
+        });
+      }
+
+      function renderCrossHits(q) {
+        if (!q || !extraIndex.length) {
+          crossHitsEl.hidden = true;
+          crossHitsList.innerHTML = '';
+          return;
+        }
+        const hits = extraIndex.filter(item =>
+          AISite.matchQuery([item.title, item.summary, item.category, item.typeLabel, item.keywords].join(' '), q)
+        );
+        if (!hits.length) {
+          crossHitsEl.hidden = true;
+          crossHitsList.innerHTML = '';
+          return;
+        }
+        crossHitsEl.hidden = false;
+        crossHitsCount.textContent = `找到 ${hits.length} 条`;
+        crossHitsList.innerHTML = hits.slice(0, 12).map(AISite.renderSearchHit).join('');
+      }
+
+      function render() {
+        const q = (searchEl.value || '').trim();
+        searchBox.classList.toggle('has-value', Boolean(q));
+        clearEl.hidden = !q;
+
+        const stars = AISite.getStars();
+        const filtered = allTools.filter(t => {
+          const catOk = activeCat === 'all'
+            || (activeCat === 'starred' ? stars.includes(t.id) : t.category === activeCat);
+          if (!catOk) return false;
+          if (!q) return true;
+          const hay = [t.title, t.subtitle, t.summary, t.note, t.categoryLabel, ...(t.tags || []).map(x => x.label)].join(' ');
+          return AISite.matchQuery(hay, q);
+        }).slice().sort((a, b) => (stars.includes(b.id) ? 1 : 0) - (stars.includes(a.id) ? 1 : 0));
+
+        updateViewUI();
+        updateCounts();
+
+        if (filtered.length) {
+          grid.innerHTML = view === 'compact'
+            ? filtered.map(AISite.renderToolCompactRow).join('')
+            : filtered.map(AISite.renderToolCard).join('');
+        } else {
+          grid.innerHTML = activeCat === 'starred' && !q
+            ? '<div class="empty-state">还没有常用收藏。点任意工具旁边的 ☆ 即可置顶到这里。</div>'
+            : '<div class="empty-state">没有找到匹配的工具，可以看看下方「站内其他收藏匹配」或切回「全部」。</div>';
+        }
+        countEl.textContent = `当前显示 ${filtered.length} / ${allTools.length} 项收录${stars.length ? ' · 已置顶 ' + allTools.filter(t => stars.includes(t.id)).length + ' 项常用' : ''}`;
+        renderCrossHits(q);
+      }
+
+      pillsEl.addEventListener('click', function (e) {
         const btn = e.target.closest('.pill-btn');
         if (!btn) return;
         activeCat = btn.dataset.cat;
         this.querySelectorAll('.pill-btn').forEach(b => b.classList.toggle('active', b === btn));
         render();
       });
+
+      viewSwitch.addEventListener('click', function (e) {
+        const btn = e.target.closest('.view-btn');
+        if (!btn) return;
+        view = btn.dataset.view;
+        try { localStorage.setItem(VIEW_KEY, view); } catch (err) {}
+        render();
+      });
+
+      grid.addEventListener('click', function (e) {
+        if (e.target.closest('.compact-quick')) {
+          e.stopPropagation();
+          return;
+        }
+        const starBtn = e.target.closest('.star-btn');
+        if (!starBtn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        AISite.toggleStar(starBtn.dataset.star);
+        render();
+      });
+
       searchEl.addEventListener('input', render);
+      clearEl.addEventListener('click', () => {
+        searchEl.value = '';
+        render();
+        searchEl.focus();
+      });
+      AISite.bindGlobalShortcut(searchEl);
+
+      // Update default view if user resizes between mobile and desktop without explicit preference
+      if (window.matchMedia) {
+        const mq = window.matchMedia('(max-width: 640px)');
+        const onMq = () => {
+          try {
+            if (!localStorage.getItem(VIEW_KEY)) {
+              view = mq.matches ? 'compact' : 'grid';
+              render();
+            }
+          } catch (e) {}
+        };
+        if (mq.addEventListener) mq.addEventListener('change', onMq);
+      }
 
       AISite.loadTools().then(list => {
         allTools = list;
@@ -169,6 +312,10 @@
       }).catch(() => {
         grid.innerHTML = '<div class="empty-state">加载工具清单失败，请刷新页面重试。</div>';
       });
+      AISite.loadSiteIndex().then(items => {
+        extraIndex = items;
+        if ((searchEl.value || '').trim()) renderCrossHits(searchEl.value.trim());
+      }).catch(() => {});
 
       // Open workbench if linked via anchor
       if (['#workbench', '#design-lib', '#openui-demo'].includes(location.hash)) {
