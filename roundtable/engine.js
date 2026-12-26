@@ -437,7 +437,7 @@
 
   async function runJudge(chain, opts) {
     return callWithChain(chain, Object.assign({}, opts, {
-      maxTokens: opts.maxTokens || 1600,
+      maxTokens: opts.maxTokens || 2200,
       temperature: opts.temperature != null ? opts.temperature : 0.3
     }));
   }
@@ -493,6 +493,18 @@
     });
 
     out.sections.forEach(function (s) { s.body = s.lines.join('\n').trim(); });
+
+    // 有的模型会把「一句话」写成 ## 标题：识别出来当主结论，不再重复成小节
+    var onelineIdx = -1;
+    out.sections.forEach(function (s, i) {
+      if (s.key === 'oneline') {
+        if (!out.oneLine) out.oneLine = String(s.body || '').split('\n')[0].trim();
+        if (onelineIdx < 0) onelineIdx = i;
+      }
+    });
+    if (onelineIdx >= 0) {
+      out.sections = out.sections.filter(function (s) { return s.key !== 'oneline'; });
+    }
 
     if (!out.sections.length) {
       // 没有 ## 标题：看看有没有用【】分段
