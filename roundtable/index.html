@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./roundtable.css?v=11">
+  <link rel="stylesheet" href="./roundtable.css?v=12">
 </head>
 <body>
 
@@ -197,6 +197,9 @@
         <h3>「审一段回答」是干什么的</h3>
         <p>平常你把一个 AI 的回答复制来、复制去让别的 AI 检查，现在直接整段贴进来就行。四个席位会分别审它：哪句话没依据、哪里有逻辑漏洞、哪里不现实、漏掉了什么，最后仲裁者告诉你这份回答整体能信几分。</p>
 
+        <h3>多轮追问能记多久</h3>
+        <p>同一议题下可以一直追问：模型会带上<strong>最近 10 轮</strong>的讨论摘要——最近 3 轮保留得详细（每席自己当时的核心判断 + 当时的裁决），更早的轮次只留问题和结论，免得把上下文塞满、答得慢。再早的轮次也还在本机记录里，点上面的「第 N 轮」就能回看或导出；点「新议题」则开新话题。</p>
+
         <h3>怎么看回答里的标记</h3>
         <p>模型被要求给数字、价格、政策、案例标上 <span class="tag tag-ok">✅有依据</span> <span class="tag tag-warn">⚠️估计</span> <span class="tag tag-q">❓需核实</span>。看到 ❓ 和「只有一家这么说」，就当线索，别当结论——按「下一步」去核实。</p>
 
@@ -226,8 +229,8 @@
 
   <div class="toast" id="toast" hidden></div>
 
-  <script src="./prompts.js?v=11"></script>
-  <script src="./engine.js?v=11"></script>
-  <script src="./app.js?v=11"></script>
+  <script src="./prompts.js?v=12"></script>
+  <script src="./engine.js?v=12"></script>
+  <script src="./app.js?v=12"></script>
 </body>
 </html>

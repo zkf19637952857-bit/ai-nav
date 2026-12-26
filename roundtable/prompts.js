@@ -87,6 +87,10 @@
   var SEAT_MAP = {};
   SEATS.forEach(function (s) { SEAT_MAP[s.id] = s; });
 
+  // 多轮记忆：最多带多少轮进模型上下文；其中最近几轮保留更详细的摘要
+  var MEMORY_ROUNDS = 10;
+  var MEMORY_DETAIL_ROUNDS = 3;
+
   function todayStr() {
     var d = new Date(Date.now() + 8 * 3600 * 1000);
     return d.getUTCFullYear() + '年' + (d.getUTCMonth() + 1) + '月' + d.getUTCDate() + '日';
@@ -119,19 +123,33 @@
     return s.prompt + '\n' + OUTPUT_FORMAT + '\n\n' + factRules();
   }
 
+  function roundQuestion(rd) {
+    if (rd && rd.followUp) return '追问：' + clip(rd.followUp, 260);
+    return clip((rd && rd.question) || '（未记录问题）', 260);
+  }
+
   function buildHistoryContext(rounds, seatId) {
     if (!Array.isArray(rounds) || !rounds.length) return '';
-    var lines = ['【前几轮讨论（同一议题，越往后越新）】'];
-    rounds.slice(-4).forEach(function (rd, i) {
-      lines.push('第 ' + (i + 1) + ' 轮 · 问题：' + clip(rd.question, 300));
-      if (seatId) {
-        var own = (rd.results || []).filter(function (r) { return r.seatId === seatId && r.content; })[0];
+    var total = rounds.length;
+    var start = Math.max(0, total - MEMORY_ROUNDS);
+    var lines = ['【前几轮讨论（同一议题，越往后越新；这里只列最近 ' + (total - start) + ' 轮，再早的已省略）】'];
+    for (var i = start; i < total; i++) {
+      var rd = rounds[i] || {};
+      var detail = i >= total - MEMORY_DETAIL_ROUNDS;
+      lines.push('第 ' + (i + 1) + ' 轮 · ' + roundQuestion(rd));
+      if (seatId && Array.isArray(rd.results)) {
+        var own = null;
+        for (var j = 0; j < rd.results.length; j++) {
+          if (rd.results[j] && rd.results[j].seatId === seatId && rd.results[j].content) { own = rd.results[j]; break; }
+        }
         if (own) lines.push('  · 你当时的核心判断：' + coreOf(own.content));
       }
       if (rd.judge && rd.judge.content) {
-        lines.push('  · 当时仲裁结论：' + shortJudge(rd.judge.content));
+        lines.push('  · 当时仲裁' + (detail
+          ? '结论：' + shortJudge(rd.judge.content)
+          : '结论（只留结论）：' + verdictBrief(rd.judge.content)));
       }
-    });
+    }
     return lines.join('\n') + '\n\n';
   }
 
@@ -201,11 +219,17 @@
     var mode = opts.mode === 'audit' ? 'audit' : 'ask';
     var lines = [];
     if (opts.history && opts.history.length) {
-      lines.push('【前几轮讨论（同一议题）】');
-      opts.history.slice(-4).forEach(function (rd, i) {
-        lines.push('第 ' + (i + 1) + ' 轮 · 问题：' + clip(rd.question, 300));
-        if (rd.judge && rd.judge.content) lines.push('  · 当时裁决：' + shortJudge(rd.judge.content));
-      });
+      var totalH = opts.history.length;
+      var startH = Math.max(0, totalH - MEMORY_ROUNDS);
+      lines.push('【前几轮讨论（同一议题，越往后越新）】');
+      for (var h = startH; h < totalH; h++) {
+        var rdh = opts.history[h] || {};
+        var detailH = h >= totalH - MEMORY_DETAIL_ROUNDS;
+        lines.push('第 ' + (h + 1) + ' 轮 · ' + roundQuestion(rdh));
+        if (rdh.judge && rdh.judge.content) {
+          lines.push('  · 当时裁决：' + (detailH ? shortJudge(rdh.judge.content) : verdictBrief(rdh.judge.content)));
+        }
+      }
       lines.push('');
     }
     lines.push('【用户的问题】\n' + (opts.question || '（用户没有提供原问题）'));
@@ -250,9 +274,22 @@
     return parts.join(' · ') || clip(t, 180);
   }
 
+  // 更早轮次只留最精简的一行：结论 + 一句话
+  function verdictBrief(text) {
+    var t = String(text || '');
+    var concl = t.match(/【结\s*论】\s*([^\n]+)/);
+    var one = t.match(/【一句话】\s*([^\n]+)/);
+    if (concl || one) {
+      return [concl ? concl[1].trim() : '', one ? clip(one[1], 70) : ''].filter(Boolean).join(' · ');
+    }
+    return clip(t, 110);
+  }
+
   window.RT_PROMPTS = {
     SEATS: SEATS,
     SEAT_MAP: SEAT_MAP,
+    MEMORY_ROUNDS: MEMORY_ROUNDS,
+    MEMORY_DETAIL_ROUNDS: MEMORY_DETAIL_ROUNDS,
     todayStr: todayStr,
     seatSystem: seatSystem,
     buildSeatUser: buildSeatUser,
@@ -260,6 +297,7 @@
     buildJudgeUser: buildJudgeUser,
     coreOf: coreOf,
     shortJudge: shortJudge,
+    verdictBrief: verdictBrief,
     clip: clip
   };
 })();
