@@ -51,11 +51,12 @@
       F('ovh', 'Meta-Llama-3_3-70B-Instruct', 'Llama 3.3 70B')
     ],
     judge: [
-      F('ovh', 'Qwen3.5-397B-A17B', 'Qwen3.5 397B', { temperature: 0.3, timeoutMs: 38000 }),
-      F('ovh', 'DeepSeek-V4.1-Flash-1017', 'DeepSeek V4.1 Flash', { temperature: 0.3, timeoutMs: 38000 }),
-      F('kilo', 'nvidia/nemotron-3.5-super-vl:free', 'Nemotron 3.5 Super', { temperature: 0.3, timeoutMs: 38000, extraBody: NO_THINK }),
-      F('kilo', 'reflection/beam-contributor', 'Beam 1.0', { temperature: 0.3, timeoutMs: 38000, extraBody: NO_THINK }),
-      F('kilo', 'upstage/solar-mini-4-5-free', 'Solar Mini 4.5', { temperature: 0.3, timeoutMs: 38000 })
+      F('kilo', 'upstage/solar-mini-4-5-free', 'Solar Mini 4.5', { temperature: 0.3, timeoutMs: 55000, firstByteMs: 20000 }),
+      F('kilo', 'nvidia/nemotron-3.5-super-vl:free', 'Nemotron 3.5 Super', { temperature: 0.3, timeoutMs: 55000, firstByteMs: 20000, extraBody: NO_THINK }),
+      F('kilo', 'reflection/beam-contributor', 'Beam 1.0', { temperature: 0.3, timeoutMs: 55000, firstByteMs: 20000, extraBody: NO_THINK }),
+      F('kilo', 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', 'Nemotron 3 Nano', { temperature: 0.3, timeoutMs: 55000, firstByteMs: 20000, extraBody: NO_THINK }),
+      F('ovh', 'Qwen3.5-397B-A17B', 'Qwen3.5 397B', { temperature: 0.3, timeoutMs: 55000, firstByteMs: 20000 }),
+      F('ovh', 'DeepSeek-V4.1-Flash-1017', 'DeepSeek V4.1 Flash', { temperature: 0.3, timeoutMs: 55000, firstByteMs: 20000 })
     ]
   };
 
@@ -434,7 +435,7 @@
 
   async function runJudge(chain, opts) {
     return callWithChain(chain, Object.assign({}, opts, {
-      maxTokens: opts.maxTokens || 2300,
+      maxTokens: opts.maxTokens || 1600,
       temperature: opts.temperature != null ? opts.temperature : 0.3
     }));
   }

@@ -458,6 +458,8 @@
           onAttempt: function (route, idx) {
             setCardState(card, 'running', '作答中');
             setCardModel(card, (idx > 0 ? '换线路 → ' : '') + (route.label || route.model) + (route.providerLabel ? ' · ' + route.providerLabel : ''));
+            var b = cardEls(card).body;
+            if (b.classList.contains('is-empty')) b.textContent = '正在等 ' + (route.label || route.model) + ' 回答…';
           },
           onAttemptFail: function (route, idx, err) {
             setCardModel(card, (route.label || route.model) + ' 没接通，换下一条…');
@@ -570,6 +572,8 @@
         onAttempt: function (route, idx) {
           setCardState(judgeCard, 'running', '交叉验证中');
           setCardModel(judgeCard, (idx > 0 ? '换线路 → ' : '仲裁线路：') + (route.label || route.model) + (route.providerLabel ? ' · ' + route.providerLabel : ''));
+          var jb = cardEls(judgeCard).body;
+          if (jb.classList.contains('is-empty')) jb.textContent = '正在读四份回答，交叉验证中…';
         },
         onAttemptFail: function (route) {
           setCardModel(judgeCard, (route.label || route.model) + ' 没接通，换下一条…');
