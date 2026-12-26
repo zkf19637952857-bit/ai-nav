@@ -32,7 +32,7 @@
       { "label": "Mac / Win", "tone": "info" },
       { "label": "本地免Token", "tone": "default" }
     ],
-    "summary": "语音下指令、看屏幕自动点鼠标打字。Mac 为官方正版（Apple 芯片），Win 为零度解说移植预览版。",
+    "summary": "语音下指令、看屏幕自动点鼠标打字。官方已有 Mac 版、Windows 预览版和 Linux 版，零度解说移植版作备选。",
     "note": "未签名软件首次打开需手动放行；本地跑模型比较吃显卡配置。",
     "actions": [
       { "label": "查看整理与下载", "href": "/tools/freefall/", "primary": true },
@@ -85,7 +85,7 @@
     "category": "directory",
     "categoryLabel": "目录合集",
     "featured": true,
-    "date": "2026-12-20",
+    "date": "2026-12-21",
     "tags": [
       { "label": "持续更新", "tone": "accent" },
       { "label": "19 条", "tone": "default" }

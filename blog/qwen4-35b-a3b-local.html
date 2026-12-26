@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Qwen4-35B-A3B本地部署：24GB显卡到底够不够？ | AI观察站</title>
   <meta name="description" content="24GB显卡跑Qwen4-35B-A3B真4bit：显存怎么分、四套配置、部署命令、1M上下文为什么本地跑不了。">
+  <link rel="canonical" href="https://zhaokefei.com/blog/qwen4-35b-a3b-local.html">
   <link rel="stylesheet" href="/style.css">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
@@ -25,9 +26,10 @@
     <article class="article-wrap">
 <a href="/blog/" class="article-back">← 返回文章列表</a>
 <p class="meta">2026-12-14 · 本地部署</p>
-<p>Qwen4-35B-A3B本地部署：24GB显卡到底够不够？一篇说清</p>
+<h1>Qwen4-35B-A3B本地部署：24GB显卡到底够不够？</h1>
+<p><a href="#english-version">跳到 English version ↓</a></p>
 <p>先给结论，不绕弯子：</p>
-<p>24GB显卡够用，而且跑得很快。选对版本，速度能到每秒131到138个字左右。日常聊天、写代码、处理长文档都流畅。</p>
+<p>24GB显卡够用，而且跑得很快。选对版本，速度能到每秒131到138个 token 左右。日常聊天、写代码、处理长文档都流畅。</p>
 <p>但有一个上限：上下文，也就是模型一次能记住的对话长度，本地用64K到128K最合适。想在24GB显卡上硬跑1M上下文，不现实，能启动也会慢到没法用。</p>
 <p>下面一条一条拆开说。</p>
 <h2>一、先搞懂这个模型为什么特殊</h2>
@@ -79,9 +81,9 @@
 <p>问：为什么部署命令要加lazy-mode？<br>答：字典表有20.5B参数，但每个字只查极小一部分。懒加载让它留在硬盘按需读，不用启动时把十几GB全塞进内存，省空间，冷启动也快。</p>
 <p>问：3060 12GB到底能不能跑真Q4？<br>答：分层卸载理论上能，专家一部分放显存一部分放内存，但目前没有真Q4的完整实测速度。2bit的速度不能套到真Q4头上。</p>
 <p>总结一句：24GB是本地部署Qwen4-35B-A3B的甜点门槛。选对UD-IQ4_XS，字典表留硬盘，提前猜字开n=2，消费级显卡就能跑出每秒130个token以上的流畅体验。</p>
-<p>原文链接：https://developer.aliyun.com/article/1794945</p>
+<p>原文链接：<a href="https://developer.aliyun.com/article/1794945" target="_blank" rel="noopener">https://developer.aliyun.com/article/1794945</a></p>
 <hr style="margin:48px 0;border:none;border-top:1px solid #eee">
-<p class="meta">English version</p>
+<p class="meta" id="english-version">English version</p>
 <p>Qwen4-35B-A3B local deployment: Is a 24GB GPU enough? Full breakdown</p>
 <p>Short answer: Yes. A 24GB GPU runs the true 4-bit UD-IQ4_XS smoothly at 131–138 tok/s with expert caching enabled. A 64K–128K context is the practical local limit. A full 1M context will start, but it will be too slow to use.</p>
 <h2>1. Why a 35B model needs a 56B memory budget</h2>
@@ -124,7 +126,7 @@
 <p>Why lazy-mode? The 20.5B table is barely touched per token. Lazy loading keeps it on disk instead of stuffing 10+GB into RAM at startup.</p>
 <p>Can a 3060 12GB run true Q4? Layer offloading should work in theory, but there is no complete true-Q4 speed test yet. Do not apply 2-bit numbers to Q4.</p>
 <p>Bottom line: 24GB is the sweet spot for local Qwen4-35B-A3B. Pick UD-IQ4_XS, keep Engram on disk, set MTP n=2, and a consumer GPU delivers 130+ tok/s.</p>
-<p>Source: https://developer.aliyun.com/article/1794945</p>
+<p>Source: <a href="https://developer.aliyun.com/article/1794945" target="_blank" rel="noopener">https://developer.aliyun.com/article/1794945</a></p>
     </article>
   </main>
 

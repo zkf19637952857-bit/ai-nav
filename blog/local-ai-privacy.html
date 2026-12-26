@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Your Data Is Their Training — Why Privacy Demands a Second Opinion | AI观察站（英文归档）</title>
   <meta name="description" content="The Samsung ChatGPT data leak of 2023 exposed how single-point AI use creates privacy risks. Multi-model architecture is the answer.">
+  <link rel="canonical" href="https://zhaokefei.com/blog/local-ai-privacy.html">
   <link rel="stylesheet" href="/style.css">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
@@ -29,6 +30,8 @@
   
   <h1>Your Data Is Their Training: Why Privacy Demands a Second Opinion</h1>
   <div class="meta">May 15, 2026 &middot; 6 min read</div>
+
+  <p class="meta">Archive note: this post describes the early desktop version of AI Roundtable, which needed no account or login. The current web version at /roundtable/ works differently — see the site privacy policy for how it handles data.</p>
 
   <p>In April 2023, Samsung employees did something that should never have been allowed: they pasted confidential company data into ChatGPT.</p>
 
@@ -64,18 +67,18 @@
 
   <p>This is where the multi-model approach fundamentally changes the privacy calculus.</p>
 
-  <p>AI Roundtable was designed with a zero-data-upload principle from day one. No accounts. No logins. No training on your inputs. Your question goes to four models, and when you close the tab, that conversation doesn't exist anymore.</p>
+  <p>AI Roundtable was designed with a zero-data-upload principle from day one. No accounts. No logins. No training on your inputs. Your question is sent to the models you choose for the panel, and the desktop app itself kept no copy once you closed it.</p>
 
   <p>But there's a deeper privacy advantage to the multi-model approach that most people miss:</p>
 
   <p><strong>Distributed trust.</strong></p>
 
-  <p>When you use a single AI, you're trusting that provider with everything — the full context of your question, your intent, your identity signals. When you distribute the same question across multiple models, no single provider has the complete picture. Claude sees one fragment. Gemini sees another. No one gets the whole story.</p>
+  <p>When you use a single AI, you're trusting that provider with everything — the full context of your question, your intent, your identity signals. When you spread your work across multiple models instead of putting everything through one provider, no single provider builds the complete picture of what you do. Each one only ever sees the questions you chose to send it.</p>
 
   <p>It's the same principle that makes multi-party computation secure: any single node is useless to an attacker. They need all of them.</p>
 
   <div class="callout">
-    <strong>Privacy by architecture:</strong> AI Roundtable doesn't store your questions. It doesn't train on your inputs. And by splitting your query across four independent models, it ensures that no single provider ever sees the full context of your decision. Privacy isn't a checkbox — it's how the system is built.
+    <strong>Privacy by architecture:</strong> AI Roundtable doesn't store your questions. It doesn't train on your inputs. And by not routing every question through a single provider, it keeps any one company from seeing the full context of your work. Privacy isn't a checkbox — it's how the system is built.
   </div>
 
   <h2>What Samsung Should Have Had</h2>

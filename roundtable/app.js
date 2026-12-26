@@ -908,7 +908,7 @@
   function renderHistoryModal() {
     var box = $('historyBody');
     if (!state.threads.length) {
-      box.innerHTML = '<p class="empty-hint">还没有记录。问完一个问题，圆桌会把它保存在这台手机上。</p>';
+      box.innerHTML = '<p class="empty-hint">还没有记录。问完一个问题，圆桌会把它保存在本机上。</p>';
       return;
     }
     box.innerHTML = state.threads.map(function (t, i) {
@@ -1051,7 +1051,7 @@
     html += '</div>';
 
     html += '<div class="m-section adv"><details' + (Object.keys(custom).length ? ' open' : '') + '>' +
-      '<summary>高级：接入自己的线路（可选，Key 只存在这台手机）</summary>' +
+      '<summary>高级：接入自己的线路（可选，Key 只存在本机）</summary>' +
       '<p class="m-desc" style="margin-top:8px;">填了就会排在免费线路前面。地址填到 /v1 或完整 /chat/completions 都行。留空则不用。例如：<code>https://openrouter.ai/api/v1</code> + 模型名 + 你的 Key。</p>';
     SEAT_ORDER.forEach(function (seatId) {
       var c = custom[seatId] || {};
@@ -1083,7 +1083,7 @@
     });
     storeSet(CUSTOM_KEY, JSON.stringify(out));
     renderModelsBody();
-    toast(Object.keys(out).length ? '自定义线路已保存（仅在你这台手机生效）' : '没有填自定义线路');
+    toast(Object.keys(out).length ? '自定义线路已保存（仅在你本机生效）' : '没有填自定义线路');
   }
 
   async function testSeatInModal(seatId, btn) {
@@ -1212,7 +1212,7 @@
     $('historyOverlay').addEventListener('click', function (e) { if (e.target === this) this.hidden = true; });
     $('btnClearHistory').addEventListener('click', function () {
       if (!state.threads.length) return;
-      if (!confirm('清空全部圆桌记录？只清这台手机上的，清了找不回。')) return;
+      if (!confirm('清空全部圆桌记录？只清本机上的，清了找不回。')) return;
       state.threads = [];
       persistThreads();
       state.activeThread = null;
