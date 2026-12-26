@@ -15,44 +15,47 @@
       model: model,
       label: label,
       url: provider === 'ovh' ? OVH_URL : KILO_URL,
-      timeoutMs: 42000
+      timeoutMs: 28000
     };
     if (extra) Object.keys(extra).forEach(function (k) { r[k] = extra[k]; });
     return r;
   }
 
+  // 能关掉「思考过程」的模型就关掉：答得快，也不会把字数预算烧在思考上
+  var NO_THINK = { reasoning: { enabled: false } };
+
   // 每一席：几条来自不同模型家族的内置免费线路（遇到 429 / 超时 / 报错自动切下一条）
   var FREE_CHAINS = {
     auditor: [
+      F('kilo', 'nvidia/nemotron-3.5-super-vl:free', 'Nemotron 3.5 Super', { extraBody: NO_THINK }),
       F('ovh', 'DeepSeek-V4.1-Flash-1017', 'DeepSeek V4.1 Flash'),
-      F('kilo', 'prime-intellect/intellect-4:free', 'INTELLECT-4'),
-      F('kilo', 'reflection/beam-contributor', 'Beam 1.0'),
+      F('kilo', 'reflection/beam-contributor', 'Beam 1.0', { extraBody: NO_THINK }),
       F('ovh', 'Qwen3.8-27B', 'Qwen3.8 27B')
     ],
     challenger: [
-      F('kilo', 'nvidia/nemotron-3.5-super-vl:free', 'Nemotron 3.5 Super', { extraBody: { reasoning: { effort: 'low' } } }),
+      F('kilo', 'upstage/solar-mini-4-5-free', 'Solar Mini 4.5'),
       F('ovh', 'Qwen3.5-397B-A17B', 'Qwen3.5 397B'),
-      F('ovh', 'qwen3.6-35b-a3b', 'Qwen3.6 35B'),
-      F('kilo', 'upstage/solar-mini-4-5-free', 'Solar Mini 4.5')
+      F('kilo', 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', 'Nemotron 3 Nano', { extraBody: NO_THINK }),
+      F('ovh', 'qwen3.6-35b-a3b', 'Qwen3.6 35B')
     ],
     engineer: [
+      F('kilo', 'reflection/beam-contributor', 'Beam 1.0', { extraBody: NO_THINK }),
       F('ovh', 'Mistral-Small-3.2-24B-Instruct-2506', 'Mistral Small 3.2'),
-      F('kilo', 'recursive/flint-v1.1:free', 'Flint 1.1'),
-      F('kilo', 'nvidia/nemotron-3.5-lightning:free', 'Nemotron 3.5 Lightning', { extraBody: { reasoning: { effort: 'low' } } }),
+      F('kilo', 'upstage/solar-mini-4-5-free', 'Solar Mini 4.5'),
       F('ovh', 'gpt-oss-120b', 'GPT-OSS 120B')
     ],
     architect: [
+      F('kilo', 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', 'Nemotron 3 Nano', { extraBody: NO_THINK }),
       F('ovh', 'gemma-4-26b-a4b', 'Gemma 4 26B'),
       F('kilo', 'upstage/solar-mini-4-5-free', 'Solar Mini 4.5'),
-      F('ovh', 'Meta-Llama-3_3-70B-Instruct', 'Llama 3.3 70B'),
-      F('kilo', 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', 'Nemotron 3 Nano')
+      F('ovh', 'Meta-Llama-3_3-70B-Instruct', 'Llama 3.3 70B')
     ],
     judge: [
-      F('ovh', 'gpt-oss-120b', 'GPT-OSS 120B', { temperature: 0.3, timeoutMs: 52000 }),
-      F('ovh', 'Qwen3.5-397B-A17B', 'Qwen3.5 397B', { temperature: 0.3, timeoutMs: 52000 }),
-      F('ovh', 'DeepSeek-V4.1-Flash-1017', 'DeepSeek V4.1 Flash', { temperature: 0.3, timeoutMs: 52000 }),
-      F('kilo', 'nvidia/nemotron-3.5-super-vl:free', 'Nemotron 3.5 Super', { temperature: 0.3, timeoutMs: 52000, extraBody: { reasoning: { effort: 'low' } } }),
-      F('kilo', 'reflection/beam-contributor', 'Beam 1.0', { temperature: 0.3, timeoutMs: 52000 })
+      F('ovh', 'Qwen3.5-397B-A17B', 'Qwen3.5 397B', { temperature: 0.3, timeoutMs: 38000 }),
+      F('ovh', 'DeepSeek-V4.1-Flash-1017', 'DeepSeek V4.1 Flash', { temperature: 0.3, timeoutMs: 38000 }),
+      F('kilo', 'nvidia/nemotron-3.5-super-vl:free', 'Nemotron 3.5 Super', { temperature: 0.3, timeoutMs: 38000, extraBody: NO_THINK }),
+      F('kilo', 'reflection/beam-contributor', 'Beam 1.0', { temperature: 0.3, timeoutMs: 38000, extraBody: NO_THINK }),
+      F('kilo', 'upstage/solar-mini-4-5-free', 'Solar Mini 4.5', { temperature: 0.3, timeoutMs: 38000 })
     ]
   };
 
@@ -144,7 +147,7 @@
           model: er.model || '',
           label: er.label || er.model || '站内线路',
           providerLabel: '站内旗舰线路',
-          timeoutMs: seatId === 'judge' ? 52000 : 42000
+          timeoutMs: seatId === 'judge' ? 38000 : 28000
         });
       });
       // 2) 用户在「模型」里填的自定义线路（浏览器直连，优先级高于免费线路）
@@ -157,7 +160,7 @@
           apiKey: String(cslot.apiKey || '').trim(),
           label: String(cslot.label || cslot.model).trim(),
           providerLabel: '自定义线路',
-          timeoutMs: seatId === 'judge' ? 52000 : 42000
+          timeoutMs: seatId === 'judge' ? 38000 : 28000
         });
       }
       // 3) 内置免费线路
@@ -237,7 +240,7 @@
     });
   }
 
-  async function consumeSSE(resp, onDelta, onReasoning) {
+  async function consumeSSE(resp, onDelta, onReasoning, onActivity) {
     var reader = resp.body.getReader();
     var dec = new TextDecoder('utf-8');
     var buf = '';
@@ -247,6 +250,7 @@
     while (true) {
       var chunk = await reader.read();
       if (chunk.done) break;
+      if (onActivity) onActivity();
       buf += dec.decode(chunk.value, { stream: true });
       var nl;
       while ((nl = buf.indexOf('\n')) >= 0) {
@@ -278,7 +282,7 @@
             pending = '';
             if (onDelta) onDelta(content);
           }
-        } else if (!content && d.reasoning_content && onReasoning) {
+        } else if (!content && (d.reasoning_content || d.reasoning) && onReasoning) {
           onReasoning();
         }
       }
@@ -306,9 +310,11 @@
 
   async function attemptRoute(route, opts) {
     var t0 = Date.now();
-    var timeoutMs = route.timeoutMs || opts.timeoutMs || 42000;
+    var timeoutMs = route.timeoutMs || opts.timeoutMs || 28000;
+    var firstByteMs = route.firstByteMs || opts.firstByteMs || 15000;
     var ctrl = new AbortController();
     var timedOut = false;
+    var stalled = false;
     var content = '';
     var usedModel = '';
     var onAbort = function () { try { ctrl.abort(); } catch (_) {} };
@@ -317,6 +323,13 @@
       opts.signal.addEventListener('abort', onAbort);
     }
     var timer = setTimeout(function () { timedOut = true; try { ctrl.abort(); } catch (_) {} }, timeoutMs);
+    var firstTimer = setTimeout(function () { stalled = true; try { ctrl.abort(); } catch (_) {} }, firstByteMs);
+    var gotActivity = false;
+    var markActivity = function () {
+      if (gotActivity) return;
+      gotActivity = true;
+      clearTimeout(firstTimer);
+    };
 
     var trackDelta = function (full) {
       content = full;
@@ -335,8 +348,9 @@
       var ct = (resp.headers.get('content-type') || '').toLowerCase();
       var out;
       if (ct.indexOf('text/event-stream') >= 0 && resp.body) {
-        out = await consumeSSE(resp, trackDelta, opts.onReasoning);
+        out = await consumeSSE(resp, trackDelta, opts.onReasoning, markActivity);
       } else {
+        markActivity();
         out = await consumeJson(resp, trackDelta);
       }
       content = (out.content || '').trim();
@@ -356,7 +370,7 @@
     } catch (e) {
       if (opts.signal && opts.signal.aborted) throw makeAbortError();
       // 超时前已经流出不少正文：当作「部分成功」，总比丢掉强
-      if (timedOut && content.trim().length >= 140) {
+      if ((timedOut || stalled) && content.trim().length >= 140) {
         return {
           ok: true,
           content: content.trim(),
@@ -366,14 +380,19 @@
           route: route
         };
       }
+      var errMsg;
+      if (stalled && !gotActivity) errMsg = '等了 ' + Math.round(firstByteMs / 1000) + ' 秒没开始输出';
+      else if (timedOut) errMsg = '等了 ' + Math.round(timeoutMs / 1000) + ' 秒没答完';
+      else errMsg = String((e && e.message) || e).slice(0, 140);
       return {
         ok: false,
-        error: timedOut ? ('等了 ' + Math.round(timeoutMs / 1000) + ' 秒没答完') : String((e && e.message) || e).slice(0, 140),
+        error: errMsg,
         ms: Date.now() - t0,
         route: route
       };
     } finally {
       clearTimeout(timer);
+      clearTimeout(firstTimer);
       if (opts.signal) opts.signal.removeEventListener('abort', onAbort);
     }
   }
