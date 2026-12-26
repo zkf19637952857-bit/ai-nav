@@ -9,11 +9,11 @@
     "date": "2026-12-26",
     "tags": [
       { "label": "自研复活", "tone": "accent" },
-      { "label": "交叉验证", "tone": "ok" },
-      { "label": "免费直连", "tone": "info" }
+      { "label": "四大旗舰免费额度", "tone": "ok" },
+      { "label": "GPT-6.3 仲裁", "tone": "info" }
     ],
-    "summary": "专治单个 AI 的幻觉和疏漏：同一个问题，四个不同家族的模型各自独立作答，再由仲裁者交叉验证——共识、真正的分歧、只有一家这么说、可能漏掉的，分开列给你，最后四选一拍板并说人话。也可以把别的 AI 的回答整段贴进去让它审。",
-    "note": "手机优先，暖米白编辑风；站长自用，设访问密码；不填 Key 也能用（免费网关自动换线），Muse 在 Vercel 填了旗舰 Key 会自动优先。",
+    "summary": "专治单个 AI 的幻觉和疏漏：同一个问题，四个不同家族的模型各自独立作答，再由仲裁者交叉验证——共识、真正的分歧、只有一家这么说、可能漏掉的，分开列给你，最后四选一拍板并说人话。也可以把别的 AI 的回答整段贴进去让它审。登录免费的 Puter 账号后，四席与仲裁会优先用最新旗舰：Claude Sonnet 5.6、Gemini 4 Carbon、Grok 4.7、GPT-6.3 Astra；不登录或额度用完自动退回免费开源模型。",
+    "note": "手机优先，暖米白编辑风；站长自用，设访问密码；旗舰模型走 Puter 免费额度（不填 Key），兜底线路是 Kilo / OVH 免费推理，Muse 在 Vercel 填了旗舰 Key 也会自动优先。",
     "actions": [
       { "label": "进入圆桌", "href": "/roundtable/", "primary": true },
       { "label": "桌面旧版归档", "href": "https://github.com/zkf19637952857-bit/ai-nav/releases/tag/roundtable-archive", "external": true }

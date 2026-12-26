@@ -60,11 +60,41 @@
     ]
   };
 
+  // ===== Puter.js 旗舰线路（User-Pays 模式：用你自己的 Puter 免费月度额度，不需要 API Key）=====
+  // 模型名来自 Puter 模型目录（2026-12 核对）：
+  //   Claude Sonnet/Opus 5.6 · Gemini 4 Carbon/Neon · Grok 4.7 · GPT-6.3 Astra
+  var PUTER_MODELS = {
+    auditor: [
+      { model: 'claude-sonnet-5-6', label: 'Claude Sonnet 5.6' },
+      { model: 'claude-opus-5-6', label: 'Claude Opus 5.6' }
+    ],
+    challenger: [
+      { model: 'gemini-4-carbon', label: 'Gemini 4 Carbon', reasoningEffort: 'low' },
+      { model: 'gemini-4-neon', label: 'Gemini 4 Neon', reasoningEffort: 'low' }
+    ],
+    engineer: [
+      { model: 'x-ai/grok-4.7', label: 'Grok 4.7' }
+    ],
+    architect: [
+      { model: 'gpt-6.3-astra', label: 'GPT-6.3 Astra', reasoningEffort: 'low' },
+      { model: 'gpt-6.2-astra', label: 'GPT-6.2 Astra', reasoningEffort: 'low' }
+    ],
+    judge: [
+      { model: 'gpt-6.3-astra', label: 'GPT-6.3 Astra', reasoningEffort: 'low', maxTokens: 2300 },
+      { model: 'gpt-6.2-astra', label: 'GPT-6.2 Astra', reasoningEffort: 'low', maxTokens: 2300 }
+    ]
+  };
+
   var state = {
     proxyAvailable: false,
     pin: '',
     envRoutes: {},
-    configured: {}
+    configured: {},
+    puterReady: false,
+    puterSignedIn: false,
+    puterUser: '',
+    puterActive: 0,
+    puterQueue: []
   };
 
   function headersForProxy() {
@@ -123,6 +153,183 @@
     };
   }
 
+  /* ===== Puter.js：按需加载、登录、并发闸门（免费账号最多 3 个并发请求） ===== */
+  function loadPuterScript() {
+    return new Promise(function (resolve) {
+      if (window.puter) return resolve(true);
+      var s = document.createElement('script');
+      s.src = 'https://js.puter.com/v2/';
+      s.async = true;
+      var settled = false;
+      var finish = function (ok) { if (settled) return; settled = true; resolve(ok); };
+      s.onload = function () { finish(!!window.puter); };
+      s.onerror = function () { finish(false); };
+      document.head.appendChild(s);
+      setTimeout(function () { finish(!!window.puter); }, 9000);
+    });
+  }
+
+  async function initPuter() {
+    var loaded = state.puterReady && window.puter ? true : await loadPuterScript();
+    state.puterReady = !!(loaded && window.puter);
+    state.puterSignedIn = false;
+    state.puterUser = '';
+    if (state.puterReady) {
+      try {
+        state.puterSignedIn = !!(await window.puter.auth.isSignedIn());
+      } catch (e) { state.puterSignedIn = false; }
+      if (state.puterSignedIn) {
+        try {
+          var u = await window.puter.auth.getUser();
+          state.puterUser = (u && (u.username || u.email || u.name)) || '';
+        } catch (e) {}
+      }
+    }
+    return getPuterStatus();
+  }
+
+  async function puterSignIn() {
+    if (!state.puterReady) {
+      await initPuter();
+      if (!state.puterReady) return { ok: false, error: 'Puter 脚本没加载出来（检查网络后再试）' };
+    }
+    try {
+      await window.puter.auth.signIn();
+      state.puterSignedIn = !!(await window.puter.auth.isSignedIn());
+      if (state.puterSignedIn) {
+        try {
+          var u = await window.puter.auth.getUser();
+          state.puterUser = (u && (u.username || u.email || u.name)) || '';
+        } catch (e) {}
+      }
+      return { ok: state.puterSignedIn, user: state.puterUser, error: state.puterSignedIn ? '' : '登录没有完成' };
+    } catch (e) {
+      return { ok: false, error: String((e && e.message) || e || '登录没有完成').slice(0, 140) };
+    }
+  }
+
+  async function puterSignOut() {
+    try { if (window.puter) await window.puter.auth.signOut(); } catch (e) {}
+    state.puterSignedIn = false;
+    state.puterUser = '';
+    return getPuterStatus();
+  }
+
+  function getPuterStatus() {
+    return {
+      ready: state.puterReady,
+      signedIn: state.puterSignedIn,
+      user: state.puterUser,
+      platforms: ['Claude Sonnet 5.6', 'Gemini 4 Carbon', 'Grok 4.7', 'GPT-6.3 Astra']
+    };
+  }
+
+  function acquirePuterSlot(signal) {
+    return new Promise(function (resolve, reject) {
+      if (signal && signal.aborted) return reject(makeAbortError());
+      if (state.puterActive < 3) {
+        state.puterActive++;
+        return resolve();
+      }
+      var entry = { resolve: resolve, reject: reject };
+      state.puterQueue.push(entry);
+      if (signal) {
+        signal.addEventListener('abort', function () {
+          var i = state.puterQueue.indexOf(entry);
+          if (i >= 0) {
+            state.puterQueue.splice(i, 1);
+            try { reject(makeAbortError()); } catch (e) {}
+          }
+        }, { once: true });
+      }
+    });
+  }
+
+  function releasePuterSlot() {
+    var next = state.puterQueue.shift();
+    if (next) {
+      try { next.resolve(); } catch (e) {}
+    } else {
+      state.puterActive = Math.max(0, state.puterActive - 1);
+    }
+  }
+
+  async function attemptPuterRoute(route, opts) {
+    var ctrl = new AbortController();
+    var onAbort = function () { try { ctrl.abort(); } catch (e) {} };
+    if (opts.signal) {
+      if (opts.signal.aborted) throw makeAbortError();
+      opts.signal.addEventListener('abort', onAbort);
+    }
+    var gotSlot = false;
+    var timer = null;
+    var timedOut = false;
+    var content = '';
+    var t0 = Date.now();
+    try {
+      await acquirePuterSlot(opts.signal);
+      gotSlot = true;
+      var timeoutMs = route.timeoutMs || opts.timeoutMs || 60000;
+      timer = setTimeout(function () { timedOut = true; try { ctrl.abort(); } catch (e) {} }, timeoutMs);
+
+      var messages = [
+        { role: 'system', content: opts.system },
+        { role: 'user', content: opts.user }
+      ];
+      var chatOpts = {
+        model: route.model,
+        stream: true,
+        max_tokens: route.maxTokens || opts.maxTokens || 1900,
+        signal: ctrl.signal
+      };
+      if (route.temperature != null) chatOpts.temperature = route.temperature;
+      else if (opts.temperature != null) chatOpts.temperature = opts.temperature;
+      if (route.reasoningEffort) chatOpts.reasoning_effort = route.reasoningEffort;
+
+      var stream = await window.puter.ai.chat(messages, chatOpts);
+      if (stream && typeof stream[Symbol.asyncIterator] === 'function') {
+        for await (var part of stream) {
+          if (!part) continue;
+          if (part.type === 'error') {
+            throw new Error(String(part.message || 'Puter 上游出错').slice(0, 140));
+          }
+          if (part.type === 'reasoning' && !content && opts.onReasoning) opts.onReasoning();
+          if (typeof part.text === 'string' && part.text) {
+            content += part.text;
+            if (opts.onDelta) opts.onDelta(content);
+          }
+        }
+      } else if (stream && stream.message) {
+        var c = stream.message.content;
+        if (Array.isArray(c)) c = c.map(function (x) { return (x && x.text) || ''; }).join('');
+        content = String(c || '');
+        if (content && opts.onDelta) opts.onDelta(content);
+      }
+      content = content.trim();
+      if (content.length < 2) throw new Error('返回了空内容');
+      return { ok: true, content: content, usedModel: route.model, ms: Date.now() - t0, route: route };
+    } catch (e) {
+      if (opts.signal && opts.signal.aborted) throw makeAbortError();
+      if (timedOut && content.trim().length >= 140) {
+        return { ok: true, content: content.trim(), usedModel: route.model, ms: Date.now() - t0, truncated: true, route: route };
+      }
+      var msg = String((e && (e.message || e.code)) || e || '出错了');
+      if (/insufficient_funds|\b402\b|credit|balance|额度/i.test(msg)) {
+        msg = 'Puter 免费额度可能用完了（' + msg.replace(/\s+/g, ' ').slice(0, 60) + '）';
+      }
+      return {
+        ok: false,
+        error: timedOut ? ('等了 ' + Math.round((route.timeoutMs || opts.timeoutMs || 60000) / 1000) + ' 秒没答完') : msg.slice(0, 150),
+        ms: Date.now() - t0,
+        route: route
+      };
+    } finally {
+      if (timer) clearTimeout(timer);
+      if (gotSlot) releasePuterSlot();
+      if (opts.signal) opts.signal.removeEventListener('abort', onAbort);
+    }
+  }
+
   /* ===== 线路组装 ===== */
   function normalizeUrl(u) {
     u = String(u || '').trim().replace(/\/+$/, '');
@@ -134,10 +341,43 @@
   function buildChains(customRoutes) {
     var custom = (customRoutes && typeof customRoutes === 'object') ? customRoutes : {};
     var envRoutes = state.envRoutes || {};
+    var puterOn = !!(state.puterReady && state.puterSignedIn && window.puter);
     var out = {};
     ['auditor', 'challenger', 'engineer', 'architect', 'judge'].forEach(function (seatId) {
       var chain = [];
-      // 1) 站内已配置的旗舰线路（Muse 在 Vercel 填了 Key 才会出现）
+
+      // 1) 用户在「模型」里填的自定义线路（浏览器直连）
+      var cslot = custom[seatId] || (seatId === 'judge' ? custom.architect : null);
+      if (cslot && cslot.url && cslot.model) {
+        chain.push({
+          custom: true,
+          url: normalizeUrl(cslot.url),
+          model: String(cslot.model).trim(),
+          apiKey: String(cslot.apiKey || '').trim(),
+          label: String(cslot.label || cslot.model).trim(),
+          providerLabel: '自定义线路',
+          timeoutMs: seatId === 'judge' ? 38000 : 28000
+        });
+      }
+
+      // 2) Puter 旗舰模型（Claude 5.6 / Gemini 4 / Grok 4.7 / GPT-6.3 Astra）
+      //    用站长的 Puter 免费账号月度额度，登录后才能用；没登录就跳过
+      if (puterOn) {
+        (PUTER_MODELS[seatId] || []).forEach(function (pm) {
+          chain.push({
+            puter: true,
+            model: pm.model,
+            label: pm.label,
+            providerLabel: 'Puter 旗舰',
+            reasoningEffort: pm.reasoningEffort || '',
+            maxTokens: pm.maxTokens || (seatId === 'judge' ? 2200 : 1700),
+            temperature: seatId === 'judge' ? 0.3 : 0.55,
+            timeoutMs: seatId === 'judge' ? 90000 : 65000
+          });
+        });
+      }
+
+      // 3) 站内已配置的旗舰线路（Muse 在 Vercel 填了 Key 才会出现）
       var envs = seatId === 'judge'
         ? (envRoutes.judge || [])
         : (envRoutes[seatId] || []);
@@ -151,20 +391,8 @@
           timeoutMs: seatId === 'judge' ? 38000 : 28000
         });
       });
-      // 2) 用户在「模型」里填的自定义线路（浏览器直连，优先级高于免费线路）
-      var cslot = custom[seatId] || (seatId === 'judge' ? custom.architect : null);
-      if (cslot && cslot.url && cslot.model) {
-        chain.push({
-          custom: true,
-          url: normalizeUrl(cslot.url),
-          model: String(cslot.model).trim(),
-          apiKey: String(cslot.apiKey || '').trim(),
-          label: String(cslot.label || cslot.model).trim(),
-          providerLabel: '自定义线路',
-          timeoutMs: seatId === 'judge' ? 38000 : 28000
-        });
-      }
-      // 3) 内置免费线路
+
+      // 4) 内置免费开源模型线路（兜底，永远在最后）
       (FREE_CHAINS[seatId] || []).forEach(function (r) {
         chain.push(Object.assign({ providerLabel: r.provider === 'ovh' ? 'OVH 免费推理' : 'Kilo 免费网关' }, r));
       });
@@ -406,7 +634,7 @@
     for (var i = 0; i < chain.length; i++) {
       var route = chain[i];
       if (opts.onAttempt) opts.onAttempt(route, i);
-      var out = await attemptRoute(route, opts);
+      var out = route.puter ? await attemptPuterRoute(route, opts) : await attemptRoute(route, opts);
       if (out.ok) {
         attempts.push({ label: route.label || route.model, ok: true, ms: out.ms, error: '' });
         var usedModel = out.usedModel || '';
@@ -542,13 +770,14 @@
     var chain = chains[seatId] || [];
     for (var i = 0; i < Math.min(chain.length, 3); i++) {
       var route = chain[i];
-      var out = await attemptRoute(route, {
+      var testOpts = {
         system: '你是线路测试助手。',
         user: '只回复两个字：正常',
         maxTokens: 24,
         temperature: 0,
-        timeoutMs: 15000
-      });
+        timeoutMs: 25000
+      };
+      var out = route.puter ? await attemptPuterRoute(route, testOpts) : await attemptRoute(route, testOpts);
       if (out.ok) {
         return { ok: true, label: route.label || out.usedModel || route.model, routeLabel: route.providerLabel || '', ms: out.ms, model: out.usedModel || route.model || '' };
       }
@@ -562,6 +791,10 @@
     setPin: setPin,
     setProxyAvailable: setProxyAvailable,
     getStatus: getStatus,
+    initPuter: initPuter,
+    puterSignIn: puterSignIn,
+    puterSignOut: puterSignOut,
+    getPuterStatus: getPuterStatus,
     buildChains: buildChains,
     runSeat: runSeat,
     runJudge: runJudge,

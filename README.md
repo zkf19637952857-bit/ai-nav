@@ -239,7 +239,17 @@ git push origin main
 - **多轮追问**：同一议题继续追问时，前端把前几轮摘要作为 `history` 塞进提示词。2026-12-27 起记忆扩到**最近 10 轮**（`prompts.js` 的 `MEMORY_ROUNDS = 10`）：最近 3 轮（`MEMORY_DETAIL_ROUNDS`）带「自己当时的核心判断 + 裁决结论 + 说人话」，更早的轮次只留「问题（追问）+ 结论 + 一句话」；轮次编号按真实轮数从 1 计，不会因为截断而错位。更早轮次仍存在本机记录里可回看/导出。记录只存这台手机，可导出 `.md`。
 - **门禁**：默认密码 `8360`，可用 Vercel 环境变量 `ROUNDTABLE_PIN` 修改；前端输入一次后记在本机。
 
-### 2. 免费线路（零配置开箱即用，2026-12 实测）
+### 2. 旗舰线路（Puter.js · 免费额度，2026-12 新增）
+首页有「登录 Puter 开启旗舰」入口：站长用 Apple / Google / Microsoft 一键登录免费 Puter 账号（User-Pays 模式：花的是用户自己的 Puter 免费月度额度，不需要任何 API Key，开发者和本站 $0 成本）。登录后每席的线路链最前面会自动插入四大最新旗舰，之后再接站内 Key 线路和免费开源线路：
+
+- 01 风险审计官：`claude-sonnet-5-6`（Claude Sonnet 5.6）→ `claude-opus-5-6`（Claude Opus 5.6）
+- 02 反方挑战者：`gemini-4-carbon`（Gemini 4 Carbon）→ `gemini-4-neon`（Gemini 4 Neon）
+- 03 执行工程师：`x-ai/grok-4.7`（Grok 4.7）
+- 04 方案架构师 / 05 仲裁者：`gpt-6.3-astra`（GPT-6.3 Astra）→ `gpt-6.2-astra`（GPT-6.2 Astra）
+
+实现细节（都在 `roundtable/engine.js`）：SDK `https://js.puter.com/v2/` 按需加载，9 秒没加载出来就自动跳过；`puter.ai.chat(messages, { model, stream:true, max_tokens, reasoning_effort:'low', signal })` 走流式；Puter 免费账号限 3 个并发，引擎里做了并发闸门排队；Puter 报错、额度用完（402 insufficient_funds）、断网都会自动退回下面第 3 节的免费开源线路，所以不登录 / 登录失效也照样能用。模型名与用法来自 Puter 模型目录（developer.puter.com/ai/models）。若某天 Puter 改了模型名，只需改 `PUTER_MODELS`。
+
+### 3. 免费线路（零配置开箱即用，2026-12 实测）
 每席 4 条来自不同模型家族的免费线路，遇到 429 / 15 秒没开始输出 / 28 秒没答完会自动换下一条：
 
 - **主力 · Kilo 免费网关** `https://api.kilo.ai/api/gateway/chat/completions`：Solar Mini 4.5、Nemotron 3.5 Super VL、Beam 1.0、Nemotron 3 Nano 等（已对能关闭思考的模型传 `reasoning:{enabled:false}`，速度快很多）。
@@ -248,7 +258,7 @@ git push origin main
 - 注意：Flint 1.1 与 INTELLECT-4 强制开启思考（传 `reasoning:{enabled:false}` 会 400）；OVH 的 Qwen3.5/3.6 系列流式返回常常只有思考没有正文，所以都没放进线路。
 - 线路顺序全部在 `roundtable/engine.js` 的 `FREE_CHAINS`；免费网关返回内容仅供参考，页面上会显示实际答话的模型名。
 
-### 3. 可选升级：给 Muse 的 Vercel 环境变量（不填也能用）
+### 4. 可选升级：给 Muse 的 Vercel 环境变量（不填也能用）
 填了任意一项后，`/api/roundtable` 的 `GET` 会把对应旗舰线路排在每席第一位（前端自动读取，Key 只在服务端使用，页面里看不到）：
 
 | 变量名 | 作用 |
@@ -264,7 +274,7 @@ git push origin main
 
 建议 Muse 每日签到 / 维护的免费额度站（旧清单，仍适用）：Coarena `https://coarena.ai`、AnyRouter `https://anyrouter.top`、AgentRouter `https://agentrouter.org`、Google AI Studio `https://aistudio.google.com/apikey`、Pollinations `https://enter.pollinations.ai/keys`。环境变量改完推一次提交（或 Redeploy）就生效。
 
-### 4. 站长自助 & 改版注意
+### 5. 站长自助 & 改版注意
 - 页面右上「模型」里能看到每一席的线路顺序、现场「测线路」，也能填自己的自定义线路（Base URL + 模型名 + Key，只存在手机本地）。
 - 资源用 `?v=` 版本号缓存（`roundtable/index.html` 里 CSS 和三个 JS 共四处），改过 `roundtable/` 下的文件记得把这四处版本号一起 +1，避免静态缓存旧文件。
 - 页面头部有一段内联脚本会给无尾斜杠地址（如预览站的 `/roundtable`）自动补 `<base>`，别删。

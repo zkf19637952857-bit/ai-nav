@@ -128,6 +128,7 @@
 
   function enterApp() {
     $('pinOverlay').hidden = true;
+    setupPuter();
     // 默认停在首页；若地址栏带 ?thread=xxx 打开对应记录
     try {
       var m = location.search.match(/[?&]thread=([^&]+)/);
@@ -137,6 +138,78 @@
       }
     } catch (e) {}
     switchView('home');
+  }
+
+  /* ================= Puter 旗舰模型（Claude 5.6 / Gemini 4 / Grok 4.7 / GPT-6.3） ================= */
+  var puterBooted = false;
+  async function setupPuter() {
+    if (puterBooted) { updateFlagshipUI(); return; }
+    puterBooted = true;
+    updateFlagshipUI();
+    try { await RT_ENGINE.initPuter(); } catch (e) {}
+    updateFlagshipUI();
+    if (!$('modelsOverlay').hidden) renderModelsBody();
+  }
+
+  function updateFlagshipUI() {
+    var box = $('flagshipCard');
+    if (!box) return;
+    var st = RT_ENGINE.getPuterStatus ? RT_ENGINE.getPuterStatus() : { ready: false, signedIn: false };
+    box.hidden = false;
+    if (st.signedIn) {
+      box.className = 'flagship-card is-on';
+      box.innerHTML =
+        '<div class="fc-main">' +
+          '<div class="fc-title"><span class="fc-dot"></span>旗舰模式已开启' + (st.user ? '（' + esc(st.user) + '）' : '') + '</div>' +
+          '<div class="fc-sub">01 Claude Sonnet 5.6 · 02 Gemini 4 Carbon · 03 Grok 4.7 · 04 GPT-6.3 Astra · 仲裁 GPT-6.3 Astra。用你的 Puter 免费月度额度，不填任何 Key；额度用完或出错会自动退回免费开源模型。</div>' +
+        '</div>' +
+        '<div class="fc-actions">' +
+          '<button type="button" class="ghost-btn" data-pact="logout">退出</button>' +
+        '</div>';
+    } else if (st.ready) {
+      box.className = 'flagship-card';
+      box.innerHTML =
+        '<div class="fc-main">' +
+          '<div class="fc-title">想用四大最新旗舰模型？</div>' +
+          '<div class="fc-sub">登录 Puter（Apple / Google / Microsoft 一键登录，免费账号每月有免费额度）后，四席与仲裁自动优先走 <strong>Claude Sonnet 5.6 · Gemini 4 Carbon · Grok 4.7 · GPT-6.3 Astra</strong>，不用填 Key；不登录也能用免费开源模型。</div>' +
+        '</div>' +
+        '<div class="fc-actions">' +
+          '<button type="button" class="btn-primary fc-btn" data-pact="login">登录 Puter 开启旗舰</button>' +
+        '</div>';
+    } else {
+      box.className = 'flagship-card';
+      box.innerHTML =
+        '<div class="fc-main">' +
+          '<div class="fc-title">旗舰模型脚本没加载出来</div>' +
+          '<div class="fc-sub">可能是网络把 Puter 的脚本拦了。现在会先用免费开源模型；网络通畅时点右边重试，就能用 Claude 5.6 / Gemini 4 / Grok 4.7 / GPT-6.3（免费额度）。</div>' +
+        '</div>' +
+        '<div class="fc-actions">' +
+          '<button type="button" class="ghost-btn" data-pact="retry">重试加载</button>' +
+        '</div>';
+    }
+  }
+
+  async function handlePuterAction(act, btn) {
+    if (act === 'retry') {
+      puterBooted = false;
+      setupPuter();
+      return;
+    }
+    if (act === 'logout') {
+      await RT_ENGINE.puterSignOut();
+      updateFlagshipUI();
+      if (!$('modelsOverlay').hidden) renderModelsBody();
+      toast('已退出 Puter，之后用免费开源模型');
+      return;
+    }
+    if (act === 'login') {
+      if (btn) { btn.disabled = true; btn.textContent = '请在弹窗里登录…'; }
+      var r = await RT_ENGINE.puterSignIn();
+      if (r && r.ok) toast('Puter 已登录，旗舰模型已就绪');
+      else toast((r && r.error) || '登录没完成，先用免费开源模型');
+      updateFlagshipUI();
+      if (!$('modelsOverlay').hidden) renderModelsBody();
+    }
   }
 
   async function submitPin() {
@@ -923,6 +996,24 @@
     Object.keys(st.configured || {}).forEach(function (k) {
       if (st.configured[k] && !['ovh', 'kilo'].includes(k)) envActive.push(k);
     });
+
+    var pst = RT_ENGINE.getPuterStatus ? RT_ENGINE.getPuterStatus() : { ready: false, signedIn: false };
+    html += '<div class="m-section">' +
+      '<h3 class="m-title">四大旗舰模型（Puter 免费额度）</h3>' +
+      '<p class="m-desc">' +
+      (pst.signedIn
+        ? '已登录 Puter' + (pst.user ? '（' + esc(pst.user) + '）' : '') + '：四席与仲裁优先走 Claude Sonnet 5.6 / Gemini 4 Carbon / Grok 4.7 / GPT-6.3 Astra，用的是你的 Puter 免费月度额度，不填任何 Key；额度用完或出错会自动退回下面的免费线路。'
+        : (pst.ready
+          ? '登录 Puter（免费账号，Apple / Google / Microsoft 一键登录，每月有免费额度）后，四席与仲裁会优先用 Claude Sonnet 5.6 / Gemini 4 Carbon / Grok 4.7 / GPT-6.3 Astra，不填任何 Key。'
+          : 'Puter 脚本没加载出来（可能被网络拦了），现在先用免费开源线路。')) +
+      '</p>' +
+      '<div class="adv-actions">' +
+      (pst.signedIn
+        ? '<span class="mode-pill">旗舰模式已开启</span><button type="button" class="ghost-btn" data-pact="logout">退出 Puter</button>'
+        : (pst.ready
+          ? '<button type="button" class="btn-primary" style="padding:8px 14px;font-size:0.82rem;" data-pact="login">登录 Puter 开启旗舰模型</button>'
+          : '<button type="button" class="ghost-btn" data-pact="retry">重试加载 Puter</button>')) +
+      '</div></div>';
     if (envActive.length) {
       html += '<div class="m-section"><h3 class="m-title">站内已配置的旗舰线路</h3><p class="m-desc">' +
         esc(envActive.map(function (k) { return k; }).join(' · ')) + '</p></div>';
@@ -937,8 +1028,8 @@
         '<button type="button" class="test-btn" data-test="' + seatId + '">测线路</button></div>' +
         '<ul class="chain-list">' +
         chain.slice(0, 6).map(function (r) {
-          var where = r.envRouteId ? '站内旗舰' : (r.custom ? '自定义' : (r.providerLabel || ''));
-          return '<li class="chain-item' + (r.envRouteId ? ' env' : '') + '"><span>' + esc(r.label || r.model || '线路') + '</span><span class="where">' + esc(where) + '</span></li>';
+          var where = r.envRouteId ? '站内旗舰' : (r.custom ? '自定义' : (r.puter ? 'Puter 旗舰' : (r.providerLabel || '')));
+          return '<li class="chain-item' + (r.envRouteId ? ' env' : (r.puter ? ' puter' : '')) + '"><span>' + esc(r.label || r.model || '线路') + '</span><span class="where">' + esc(where) + '</span></li>';
         }).join('') +
         '</ul><div class="test-result" data-testresult="' + seatId + '"></div></div>';
     });
@@ -1012,6 +1103,14 @@
     // 模式切换
     $('modeAsk').addEventListener('click', function () { state.mode = 'ask'; updateModeUI(); });
     $('modeAudit').addEventListener('click', function () { state.mode = 'audit'; updateModeUI(); });
+
+    // 旗舰模型卡片
+    var fcBox = $('flagshipCard');
+    if (fcBox) fcBox.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-pact]');
+      if (!b) return;
+      handlePuterAction(b.dataset.pact, b);
+    });
 
     // 首页
     $('startBtn').addEventListener('click', submitHome);
@@ -1141,6 +1240,8 @@
     $('modelsClose').addEventListener('click', function () { $('modelsOverlay').hidden = true; });
     $('modelsOverlay').addEventListener('click', function (e) { if (e.target === this) this.hidden = true; });
     $('modelsBody').addEventListener('click', function (e) {
+      var pact = e.target.closest('[data-pact]');
+      if (pact) { handlePuterAction(pact.dataset.pact, pact); return; }
       var test = e.target.closest('[data-test]');
       if (test) { testSeatInModal(test.dataset.test, test); return; }
       if (e.target.closest('#saveCustomBtn')) { saveCustomRoutes(); return; }

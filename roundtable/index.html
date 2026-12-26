@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./roundtable.css?v=12">
+  <link rel="stylesheet" href="./roundtable.css?v=13">
 </head>
 <body>
 
@@ -80,10 +80,12 @@
         </div>
 
         <div class="composer-foot">
-          <span class="composer-hint">4 个不同家族模型 · 互相独立 · 免费直连</span>
+          <span class="composer-hint">4 席独立作答 · 免费可用 · 不用填 Key</span>
           <button type="button" class="btn-primary" id="startBtn">开始圆桌</button>
         </div>
       </div>
+
+      <div id="flagshipCard" class="flagship-card" hidden></div>
 
       <div class="examples">
         <div class="examples-head">
@@ -203,9 +205,12 @@
         <h3>怎么看回答里的标记</h3>
         <p>模型被要求给数字、价格、政策、案例标上 <span class="tag tag-ok">✅有依据</span> <span class="tag tag-warn">⚠️估计</span> <span class="tag tag-q">❓需核实</span>。看到 ❓ 和「只有一家这么说」，就当线索，别当结论——按「下一步」去核实。</p>
 
+        <h3>四大最新旗舰模型 &amp; GPT-6.3 仲裁</h3>
+        <p>点首页的「登录 Puter 开启旗舰」：用 Apple / Google / Microsoft 一键登录一个免费 Puter 账号（每月有免费额度），不用填任何 API Key。开启后：<strong>01 风险审计官用 Claude Sonnet 5.6，02 反方挑战者用 Gemini 4 Carbon，03 执行工程师用 Grok 4.7，04 方案架构师与仲裁者用 GPT-6.3 Astra</strong>，全部是四大 AI 的最新旗舰。额度用完、某家报错或没登录时，会自动退回下面这套免费开源模型线路，不会卡住。</p>
+
         <h3>免费线路 &amp; 隐私</h3>
-        <p>默认线路是公开的免费推理网关（OVH / Kilo 上的 DeepSeek、通义千问、Gemma、Mistral、Llama、gpt-oss、Nemotron、Solar 等开源模型），不用填 Key、不用登录。人多的时候可能排队或限流，引擎会自动换下一条线路。你的问题直接从这台手机发给你看到的模型网关，本站不保存任何对话内容；记录只存在这台手机的浏览器里。</p>
-        <p>如果以后 Muse 在 Vercel 里配好了旗舰模型 Key（Claude / Gemini / Grok / GPT），圆桌会自动优先用它们，Key 只在服务端使用，不会出现在页面里。你也可以在「模型」里填自己的线路。</p>
+        <p>兜底线路是公开的免费推理网关（Kilo / OVH 上的 DeepSeek、通义千问、Gemma、Mistral、Llama、gpt-oss、Nemotron、Solar 等开源模型），不用填 Key、不用登录。人多的时候可能排队或限流，引擎会自动换下一条线路。你的问题直接从这台手机发给你看到的模型网关，本站不保存任何对话内容；记录只存在这台手机的浏览器里。</p>
+        <p>如果以后 Muse 在 Vercel 里配好了旗舰模型 Key（Claude / Gemini / Grok / GPT），圆桌也会优先用它们，Key 只在服务端使用，不会出现在页面里。你也可以在「模型」里填自己的线路。</p>
 
         <h3>一句实在话</h3>
         <p>圆桌不能保证正确，只能让错误更难藏身。身体、钱、签字之类的事，请按「下一步」里的线索去查官方来源或问真人。</p>
@@ -229,8 +234,8 @@
 
   <div class="toast" id="toast" hidden></div>
 
-  <script src="./prompts.js?v=12"></script>
-  <script src="./engine.js?v=12"></script>
-  <script src="./app.js?v=12"></script>
+  <script src="./prompts.js?v=13"></script>
+  <script src="./engine.js?v=13"></script>
+  <script src="./app.js?v=13"></script>
 </body>
 </html>
