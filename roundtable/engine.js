@@ -171,6 +171,7 @@
 
   async function initPuter() {
     var loaded = state.puterReady && window.puter ? true : await loadPuterScript();
+    if (!loaded && window.puter) loaded = true; // 脚本晚到也算加载成功
     state.puterReady = !!(loaded && window.puter);
     state.puterSignedIn = false;
     state.puterUser = '';

@@ -149,6 +149,21 @@
     try { await RT_ENGINE.initPuter(); } catch (e) {}
     updateFlagshipUI();
     if (!$('modelsOverlay').hidden) renderModelsBody();
+    // 兜底：Puter 脚本偶尔会比页面晚到几秒（或被后台节流），到时自动再初始化一次
+    if (!RT_ENGINE.getPuterStatus().ready && !window.puter) {
+      var tries = 0;
+      var poll = setInterval(async function () {
+        tries++;
+        if (window.puter) {
+          clearInterval(poll);
+          try { await RT_ENGINE.initPuter(); } catch (e) {}
+          updateFlagshipUI();
+          if (!$('modelsOverlay').hidden) renderModelsBody();
+        } else if (tries >= 10) {
+          clearInterval(poll);
+        }
+      }, 1500);
+    }
   }
 
   function updateFlagshipUI() {
