@@ -243,9 +243,9 @@ git push origin main
 每席 4 条来自不同模型家族的免费线路，遇到 429 / 15 秒没开始输出 / 28 秒没答完会自动换下一条：
 
 - **主力 · Kilo 免费网关** `https://api.kilo.ai/api/gateway/chat/completions`：Solar Mini 4.5、Nemotron 3.5 Super VL、Beam 1.0、Nemotron 3 Nano 等（已对能关闭思考的模型传 `reasoning:{enabled:false}`，速度快很多）。
-- **备线 · OVH 免费推理** `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions`：DeepSeek-V4.1-Flash-1017、Qwen3.5-397B-A17B、Qwen3.8-27B、Gemma 4 26B、Mistral Small 3.2、Llama 3.3 70B、GPT-OSS 120B 等。这个端点按 IP 限额较紧，高峰期常回 429，所以排在 Kilo 后面当备线。
-- 仲裁者优先走快模型（Solar Mini 4.5 → Nemotron 3.5 Super → Beam → Nano → OVH Qwen/DeepSeek），waiting 上限 55 秒。
-- 注意：Flint 1.1 与 INTELLECT-4 强制开启思考（传 `reasoning:{enabled:false}` 会 400），所以没放进线路。
+- **备线 · OVH 免费推理** `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions`：DeepSeek-V4.1-Flash-1017、Mistral Small 3.2、Gemma 4 26B、Llama 3.3 70B、GPT-OSS 120B、Qwen3-VL 30B。这个端点按 IP 限额较紧，从手机直连时高峰期常回 429，所以排在 Kilo 后面当备线（经站内代理从 Vercel 出去时一般可用）。
+- 仲裁者优先走快模型（Solar Mini 4.5 → Nemotron 3.5 Super → Beam → Nano → OVH DeepSeek/Mistral），等待上限 55 秒。
+- 注意：Flint 1.1 与 INTELLECT-4 强制开启思考（传 `reasoning:{enabled:false}` 会 400）；OVH 的 Qwen3.5/3.6 系列流式返回常常只有思考没有正文，所以都没放进线路。
 - 线路顺序全部在 `roundtable/engine.js` 的 `FREE_CHAINS`；免费网关返回内容仅供参考，页面上会显示实际答话的模型名。
 
 ### 3. 可选升级：给 Muse 的 Vercel 环境变量（不填也能用）

@@ -30,13 +30,13 @@
       F('kilo', 'nvidia/nemotron-3.5-super-vl:free', 'Nemotron 3.5 Super', { extraBody: NO_THINK }),
       F('ovh', 'DeepSeek-V4.1-Flash-1017', 'DeepSeek V4.1 Flash'),
       F('kilo', 'reflection/beam-contributor', 'Beam 1.0', { extraBody: NO_THINK }),
-      F('ovh', 'Qwen3.8-27B', 'Qwen3.8 27B')
+      F('ovh', 'Mistral-Small-3.2-24B-Instruct-2506', 'Mistral Small 3.2')
     ],
     challenger: [
       F('kilo', 'upstage/solar-mini-4-5-free', 'Solar Mini 4.5'),
-      F('ovh', 'Qwen3.5-397B-A17B', 'Qwen3.5 397B'),
+      F('ovh', 'qwen3-vl-30b-a3b', 'Qwen3-VL 30B'),
       F('kilo', 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', 'Nemotron 3 Nano', { extraBody: NO_THINK }),
-      F('ovh', 'qwen3.6-35b-a3b', 'Qwen3.6 35B')
+      F('ovh', 'gemma-4-26b-a4b', 'Gemma 4 26B')
     ],
     engineer: [
       F('kilo', 'reflection/beam-contributor', 'Beam 1.0', { extraBody: NO_THINK }),
@@ -55,8 +55,8 @@
       F('kilo', 'nvidia/nemotron-3.5-super-vl:free', 'Nemotron 3.5 Super', { temperature: 0.3, timeoutMs: 55000, firstByteMs: 20000, extraBody: NO_THINK }),
       F('kilo', 'reflection/beam-contributor', 'Beam 1.0', { temperature: 0.3, timeoutMs: 55000, firstByteMs: 20000, extraBody: NO_THINK }),
       F('kilo', 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', 'Nemotron 3 Nano', { temperature: 0.3, timeoutMs: 55000, firstByteMs: 20000, extraBody: NO_THINK }),
-      F('ovh', 'Qwen3.5-397B-A17B', 'Qwen3.5 397B', { temperature: 0.3, timeoutMs: 55000, firstByteMs: 20000 }),
-      F('ovh', 'DeepSeek-V4.1-Flash-1017', 'DeepSeek V4.1 Flash', { temperature: 0.3, timeoutMs: 55000, firstByteMs: 20000 })
+      F('ovh', 'DeepSeek-V4.1-Flash-1017', 'DeepSeek V4.1 Flash', { temperature: 0.3, timeoutMs: 55000, firstByteMs: 20000 }),
+      F('ovh', 'Mistral-Small-3.2-24B-Instruct-2506', 'Mistral Small 3.2', { temperature: 0.3, timeoutMs: 55000, firstByteMs: 20000 })
     ]
   };
 

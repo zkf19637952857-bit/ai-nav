@@ -26,7 +26,7 @@ const AGENTROUTER_URL = 'https://agentrouter.org/v1/chat/completions';
 
 const PROVIDERS = {
   ovh: { url: OVH_URL },
-  kilo: { url: KILO_URL, keyEnv: 'KILO_API_KEY' },
+  kilo: { url: KILO_URL, keyEnv: 'KILO_API_KEY', optionalKey: true },
   gemini: { url: GEMINI_URL, keyEnv: 'GEMINI_API_KEY' },
   openrouter: { url: OPENROUTER_URL, keyEnv: 'OPENROUTER_API_KEY' },
   grok: { url: GROK_URL, keyEnv: 'GROK_API_KEY' },
