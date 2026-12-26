@@ -560,6 +560,7 @@ button { font-family: inherit; }
   line-height: 1.82;
   color: #262522;
   word-break: break-word;
+  white-space: pre-wrap;
   max-height: 330px;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
@@ -571,6 +572,7 @@ button { font-family: inherit; }
   color: var(--ink);
 }
 .seat-body .h {
+  display: block;
   font-weight: 700;
   color: var(--ink);
   margin-top: 6px;

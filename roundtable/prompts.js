@@ -139,6 +139,11 @@
     var mode = opts.mode === 'audit' ? 'audit' : 'ask';
     var historyBlock = buildHistoryContext(opts.history || [], seatId);
     if (mode === 'audit') {
+      if (!String(opts.draft || '').trim() && opts.followUp) {
+        return historyBlock +
+          '【用户的追问】\n' + opts.followUp + '\n\n' +
+          '请结合前几轮讨论（包括你之前对那份回答的审查）独立思考，按你的角色输出。';
+      }
       return historyBlock +
         '【原问题（可能为空）】\n' + (opts.question || '（用户没有提供原问题）') + '\n\n' +
         '【待审回答（来自另一个 AI，可能含错误、遗漏或编造）】\n<<<\n' + String(opts.draft || '').slice(0, 12000) + '\n>>>\n\n' +
