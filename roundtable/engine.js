@@ -227,7 +227,7 @@
 
     if (state.proxyAvailable) {
       // 走站内代理时，额外参数要放在 extraBody 里（代理只认这个字段，且会过滤掉受保护字段）
-      var b3 = Object.assign({ action: 'chat', provider: route.provider }, base);
+      var b3 = Object.assign({ action: 'chat', provider: route.provider, model: route.model }, base);
       if (extra) b3.extraBody = extra;
       return fetch(PROXY_URL, { method: 'POST', headers: headersForProxy(), signal: signal, body: JSON.stringify(b3) });
     }
