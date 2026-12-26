@@ -203,41 +203,43 @@
       temperature: route.temperature != null ? route.temperature : (opts.temperature != null ? opts.temperature : 0.55),
       max_tokens: route.maxTokens || opts.maxTokens || 1900
     };
-    if (!route.envRouteId && !route.custom) payload.model = route.model;
-    if (route.extraBody) Object.assign(payload, route.extraBody);
     return payload;
   }
 
   async function postUpstream(route, opts, signal) {
-    var body = buildPayload(route, opts);
+    var base = buildPayload(route, opts);
+    var extra = route.extraBody || null;
 
     if (route.envRouteId) {
-      body.action = 'chat';
-      body.envRouteId = route.envRouteId;
-      return fetch(PROXY_URL, { method: 'POST', headers: headersForProxy(), signal: signal, body: JSON.stringify(body) });
+      var b1 = Object.assign({ action: 'chat', envRouteId: route.envRouteId }, base);
+      if (extra) b1.extraBody = extra;
+      return fetch(PROXY_URL, { method: 'POST', headers: headersForProxy(), signal: signal, body: JSON.stringify(b1) });
     }
 
     if (route.custom) {
       // 自定义线路：浏览器直连（Key 不出本机）
-      body.model = route.model;
+      var b2 = Object.assign({ model: route.model }, base);
+      if (extra) Object.assign(b2, extra);
       var headers = { 'Content-Type': 'application/json' };
       if (route.apiKey) headers['Authorization'] = 'Bearer ' + route.apiKey;
-      return fetch(route.url, { method: 'POST', headers: headers, signal: signal, body: JSON.stringify(body) });
+      return fetch(route.url, { method: 'POST', headers: headers, signal: signal, body: JSON.stringify(b2) });
     }
 
     if (state.proxyAvailable) {
-      body.action = 'chat';
-      body.provider = route.provider;
-      return fetch(PROXY_URL, { method: 'POST', headers: headersForProxy(), signal: signal, body: JSON.stringify(body) });
+      // 走站内代理时，额外参数要放在 extraBody 里（代理只认这个字段，且会过滤掉受保护字段）
+      var b3 = Object.assign({ action: 'chat', provider: route.provider }, base);
+      if (extra) b3.extraBody = extra;
+      return fetch(PROXY_URL, { method: 'POST', headers: headersForProxy(), signal: signal, body: JSON.stringify(b3) });
     }
 
     // 静态预览 / 无代理：浏览器直连免费网关（OVH / Kilo 均允许跨域）
-    body.model = route.model;
+    var b4 = Object.assign({ model: route.model }, base);
+    if (extra) Object.assign(b4, extra);
     return fetch(route.url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       signal: signal,
-      body: JSON.stringify(body)
+      body: JSON.stringify(b4)
     });
   }
 
