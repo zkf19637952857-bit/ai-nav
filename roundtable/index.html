@@ -7,11 +7,22 @@
   <meta name="description" content="赵科飞的 AI 圆桌计划：同一个问题，四个不同模型的席位各自独立作答，再由仲裁者做交叉验证——挑出共识、分歧与只有一家这么说的说法。">
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#FAF9F5">
+  <script>
+    (function () {
+      var p = location.pathname;
+      if (!/\/$/.test(p) && /\/roundtable$/i.test(p)) p += '/';
+      if (/\/$/.test(p)) {
+        var b = document.createElement('base');
+        b.href = p;
+        document.head.appendChild(b);
+      }
+    })();
+  </script>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./roundtable.css?v=3">
+  <link rel="stylesheet" href="./roundtable.css?v=4">
 </head>
 <body>
 
@@ -215,8 +226,8 @@
 
   <div class="toast" id="toast" hidden></div>
 
-  <script src="./prompts.js?v=3"></script>
-  <script src="./engine.js?v=3"></script>
-  <script src="./app.js?v=3"></script>
+  <script src="./prompts.js?v=4"></script>
+  <script src="./engine.js?v=4"></script>
+  <script src="./app.js?v=4"></script>
 </body>
 </html>
