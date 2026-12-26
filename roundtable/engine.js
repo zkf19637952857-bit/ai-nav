@@ -445,8 +445,8 @@
     var c = String(conclusion || '');
     if (/❗|❌/.test(c)) return /❗/.test(c) ? 'unknown' : 'bad';
     if (/难以验证|无法验证|信息不够|信息不足/.test(c)) return 'unknown';
-    if (/有明显问题|先别做|不可信|不靠谱/.test(c)) return 'bad';
-    if (/⚠|存疑|小心|部分/.test(c)) return 'warn';
+    if (/有明显问题|先别做|不可信|不靠谱|有错|分歧很大/.test(c)) return 'bad';
+    if (/⚠|存疑|小心|部分|要核实/.test(c)) return 'warn';
     if (/✔|可信|可以这么做/.test(c)) return 'ok';
     return 'plain';
   }

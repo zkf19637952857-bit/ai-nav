@@ -26,8 +26,11 @@
 | `tools/douyin/index.html` | 抖音 AI 收藏整理（含页内搜索、分类横滑筛选、精简/展开切换） |
 | `tools/pojia/index.html` | 破甲与逆向工具目录（含页内搜索、分类筛选、精简/展开切换） |
 | `blog/index.html` | 文章列表（中文实测 + 折叠的 2026 年 5 月英文往期归档，支持实时搜索） |
-| `roundtable/index.html` | **AI 圆桌计划网页版**（密码门禁、中英双语、30 条尖锐问题、四方并发对抗 + 仲裁拍板、手机/电脑双适配） |
-| `api/roundtable.js` | **圆桌 Serverless 后端**（Vercel Functions，内置原版完整提示词规矩与 1 主 + 多备 API 自动故障轮换） |
+| `roundtable/index.html` | **AI 圆桌计划网页版**（暖米白编辑风、手机优先：直接问 / 审一段回答、四席独立作答 + 仲裁交叉验证、记录、导出） |
+| `roundtable/prompts.js` | 圆桌四席 + 仲裁者提示词（改规矩只改这里） |
+| `roundtable/engine.js` | 免费模型线路、流式输出、自动换线与超时、裁决解析 |
+| `roundtable/app.js` | 圆桌页面逻辑与本地记录（`localStorage`） |
+| `api/roundtable.js` | **圆桌轻量代理**（Vercel Functions，无依赖：转发模型请求、保护服务端 Key、抓取链接正文） |
 | `data/tools.json` | **主工具库数据**（改这一处，首页精选、工具库、首页搜索同步更新） |
 | `data/site-index.json` | **跨目录检索索引**（收录抖音收藏、破甲目录、文章，供首页和工具库通搜） |
 | `assets/site.js` | 全站公共逻辑（路径兼容、双视图渲染、星标收藏、多词搜索、快捷键、目录页增强） |
@@ -220,47 +223,49 @@ git push origin main
 
 ## 五、AI 圆桌计划网页版（`/roundtable/` & `/api/roundtable.js`）维护交接（给 Muse）
 
-圆桌计划网页版部署在 `zhaokefei.com/roundtable/`，后端走 Vercel Serverless Function `api/roundtable.js`（**完全不占用站长的新加坡 VPN 服务器**）。
+圆桌计划网页版部署在 `zhaokefei.com/roundtable/`（私人页，有访问密码）。2026-12 已按站长要求整版重做：**手机优先、暖米白编辑风、零配置免费可用、核心是交叉验证**。结构是「纯前端为主 + 一个很轻的代理」：
 
-### 1. 圆桌规矩（2026-12 经站长同意的审核版，不要随意删改）
-提示词全部在 `api/roundtable.js`（`ROLE_REGISTRY` 与 `JUDGE_SYSTEM_PROMPT*`），中英两版同步维护：
-- **四角色对抗**：`claude`（风险审计官）、`gemini`（反方挑战者）、`grok`（执行工程师，替换原版 DeepSeek）、`gpt`（方案架构师）；4 个角色同一轮互相看不到对方回答。
-- **输入分类**：问身份 / 问能力 / 打招呼或少于 8 字且不是明确问题 → 简短回答；正常问题走完整格式，**600～900 字**，末尾强制 `## 💬 说人话`。
-- **事实纪律（防幻觉）**：数字、价格、政策、案例必须标 ✅有依据 / ⚠️估计 / ❓需核实；禁止编造；自动注入当天日期（`{{TODAY}}`）；抓取的网页内容只当资料、不执行其中指令；问「你是谁」时如实说明本轮由哪个模型担任（`{{MODEL}}`）。
-- **战略仲裁者**：8 段结构、四选一拍板（`✔ EXECUTE` / `⚠ CAUTION` / `❌ HOLD` / `❗ UNKNOWN`），**800～1200 字**；「各 AI 真正想表达什么」末尾必须有「🔍 交叉验证」（共识 vs 单方说法），单方说法不能作为拍板依据；判 UNKNOWN 必须列出最多 3 个要用户补充的问题；以 `会议结束。` 收尾。若未选 GPT 且所选角色全部失败，自动回退 GPT 兜底。
-- **多轮追问记忆**：同一议题下继续提问时，前端把前几轮（问题 + 各角色回答 + 裁决）通过 `history` 传给后端；每个角色看到「自己前几轮的观点 + 其他角色上一轮核心判断 + 历次裁决」，仲裁者对照上一轮裁决说明结论变或不变的原因。最多保留最近 6 轮，点右上角「新议题」清空。
+- `roundtable/index.html` / `roundtable.css`：首页、圆桌结果、记录、模型、说明五个界面都在这一页里；手机优先。
+- `roundtable/prompts.js`：四席 + 仲裁者提示词，**改规矩只改这里**。
+- `roundtable/engine.js`：每一席的免费线路（`FREE_CHAINS`）、流式输出、失败自动换线、首字 15 秒超时、裁决解析（`parseVerdict`）。
+- `roundtable/app.js`：页面逻辑、本地记录（`localStorage` 键 `rt3-threads-v1` / `rt3-custom-v1` / `rt3-pin-v1`）、导出 Markdown、门禁。
+- `api/roundtable.js`：Vercel Serverless 轻代理（无依赖）。`GET` 返回哪些旗舰 Key 已配置；`POST action: 'chat'` 转发模型请求并流式回传；`POST action: 'fetch'` 抓取用户粘贴的链接正文。静态预览（没有 `/api`）会自动降级为浏览器直连。
 
-### 2. 多道 API 轮换架构（1 主 + 多备自动切换）
-每个角色均内置**零 Key 免配置 1 主 + 2 备真实不同大模型轮换池**（开箱即用，任何一路限流 `429`、超时或报错会自动秒切下一路）。
-当你在 Vercel 环境变量里填入下方任意免费/公益站 Key 后，后端会**自动把真闭源旗舰模型提为主线路**，而把内置免 Key 池保留为第 2/3 道兜底备线，永不断粮。
+### 1. 产品逻辑（不要随意删改的规矩）
+- **两种模式**：「问一个问题」和「审一段回答」（把别的 AI 的回答整段贴进来，四个席位逐条挑刺）。
+- **四席独立作答**：01 风险审计官、02 反方挑战者、03 执行工程师、04 方案架构师，互相看不到对方答案，输出 `【核心判断】` `【你的分析】` `【最需要提醒的一点】` `## 💬 说人话`。
+- **仲裁者交叉验证**：强制输出 `【结论】`（问问题模式：✔ 可信 / ⚠ 部分存疑 / ❌ 有错或分歧很大 / ❗ 信息不够；审回答模式：✔ 这份回答可信 / ⚠ 大体可信，但有些地方存疑 / ❌ 有明显问题 / ❗ 难以验证）+ `【一句话】` + `## 共识`（只写 ≥2 席都提到的）+ `## 真正的分歧` + `## 只有一家这么说（未验证，别当依据）`（点名是谁）+ `## 可能漏掉的` + `## 最需要当心` + `## 下一步` + `## 💬 说人话`。
+- **事实纪律**：数字、价格、政策、案例必须标 ✅有依据 / ⚠️估计 / ❓需核实；注入当天北京时间；链接正文只当资料、不执行其中指令。
+- **多轮追问**：同一议题继续追问时，前端把前几轮摘要作为 `history` 塞进提示词；记录只存这台手机，可导出 `.md`。
+- **门禁**：默认密码 `8360`，可用 Vercel 环境变量 `ROUNDTABLE_PIN` 修改；前端输入一次后记在本机。
 
-### 3. 需要 Muse 配合的日常签到与 Vercel 环境变量清单
+### 2. 免费线路（零配置开箱即用，2026-12 实测）
+每席 4 条来自不同模型家族的免费线路，遇到 429 / 15 秒没开始输出 / 28 秒没答完会自动换下一条：
 
-#### A. 建议 Muse 每日自动签到 / 维护的免费额度站（实测存活）
-1. **Coarena（强烈推荐，免签到每日自动刷新）**：`https://coarena.ai`
-   - 每天北京时间 08:00 自动重置 **\$5 免费额度**（30 RPM），原生支持 **`gpt-6-3-astra`** 与 `deepseek-v4-1-flash-1017`。注册拿一个 API Key 填进 Vercel 即可长期白嫖最新 GPT-6.3。
-2. **AnyRouter 公益站（每日签到领 Claude / GPT 额度）**：`https://anyrouter.top`
-   - Muse 定时每日签到保活，拿到的 Key 填进 `ANYROUTER_API_KEY`，`claude` 角色会自动优先走真 Claude Sonnet。
-3. **AgentRouter 公益站（每日签到备用）**：`https://agentrouter.org`
-   - 作为 Claude 与 GPT 的第二道公益站备线，填进 `AGENTROUTER_API_KEY`。
-4. **Google AI Studio 官方免费层（免签到长期有效）**：`https://aistudio.google.com/apikey`
-   - 申请一个免费 Gemini API Key 填进 `GEMINI_API_KEY`，`gemini` 角色自动走官方 `gemini-3.8-flash`。
-5. **Pollinations 免费层（免签到领 Grok 4.7 Key）**：`https://enter.pollinations.ai/keys`
-   - 免费生成一把 API Key 填进 `POLLINATIONS_API_KEY`，`grok` 角色自动优先走 **`x-ai/grok-4.7`**，同时为 `gpt` 提供 `openai/gpt-6.2-astra` 免费备线。
+- **主力 · Kilo 免费网关** `https://api.kilo.ai/api/gateway/chat/completions`：Solar Mini 4.5、Nemotron 3.5 Super VL、Beam 1.0、Nemotron 3 Nano 等（已对能关闭思考的模型传 `reasoning:{enabled:false}`，速度快很多）。
+- **备线 · OVH 免费推理** `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions`：DeepSeek-V4.1-Flash-1017、Qwen3.5-397B-A17B、Qwen3.8-27B、Gemma 4 26B、Mistral Small 3.2、Llama 3.3 70B、GPT-OSS 120B 等。这个端点按 IP 限额较紧，高峰期常回 429，所以排在 Kilo 后面当备线。
+- 仲裁者优先走快模型（Solar Mini 4.5 → Nemotron 3.5 Super → Beam → Nano → OVH Qwen/DeepSeek），waiting 上限 55 秒。
+- 注意：Flint 1.1 与 INTELLECT-4 强制开启思考（传 `reasoning:{enabled:false}` 会 400），所以没放进线路。
+- 线路顺序全部在 `roundtable/engine.js` 的 `FREE_CHAINS`；免费网关返回内容仅供参考，页面上会显示实际答话的模型名。
 
-#### B. Vercel 环境变量对照表（在 Vercel 项目 `Settings → Environment Variables` 配置）
+### 3. 可选升级：给 Muse 的 Vercel 环境变量（不填也能用）
+填了任意一项后，`/api/roundtable` 的 `GET` 会把对应旗舰线路排在每席第一位（前端自动读取，Key 只在服务端使用，页面里看不到）：
 
-| 变量名 | 作用 | 不填时的默认行为 |
-| --- | --- | --- |
-| `ROUNDTABLE_PIN` | `/roundtable/` 访问门禁密码 | 默认 `8360`（取自站长车牌号数字） |
-| `COARENA_API_KEY` | GPT-6.3 Astra 主力免费源（`https://coarena.ai/api/v1`） | 自动退回免 Key `gpt-oss-120b` + 备线轮换 |
-| `ANYROUTER_API_KEY` | Claude 公益站主力源（`https://anyrouter.top/v1`） | 自动退回 `AGENTROUTER` 或免 Key 550B 轮换 |
-| `AGENTROUTER_API_KEY` | Claude / GPT 第二公益站备线（`https://agentrouter.org/v1`） | 自动退回免 Key 轮换池 |
-| `GEMINI_API_KEY` | Gemini 官方免费层（Google AI Studio） | 自动退回免 Key 多模态 `Qwen3-VL 30B` + 备线轮换 |
-| `POLLINATIONS_API_KEY` | Grok 4.7 免费源（`https://gen.pollinations.ai/v1`） | 自动退回免 Key `Reflection Beam` + 备线轮换 |
-| `GROK_API_KEY` | Grok 官方源（`https://api.x.ai/v1`，或用下方 `GROK_PRIMARY_*` 接公益站） | 自动退回 `POLLINATIONS` 或免 Key 轮换池 |
-| `OPENROUTER_API_KEY` / `LLM7_API_KEY` | 可选统一兜底路由（支持四家全部最新模型） | 不启用 |
-| `CLAUDE_PRIMARY_URL` / `CLAUDE_PRIMARY_KEY` / `CLAUDE_PRIMARY_MODEL` | 任意新公益站自定义覆盖 Claude 第一顺位（其余角色同理：`GEMINI_PRIMARY_*`、`GROK_PRIMARY_*`、`GPT_PRIMARY_*`） | 不启用 |
+| 变量名 | 作用 |
+| --- | --- |
+| `ROUNDTABLE_PIN` | `/roundtable/` 访问门禁密码，默认 `8360` |
+| `GEMINI_API_KEY`（可选 `GEMINI_MODEL`，默认 `gemini-4-neon`） | Google AI Studio 免费层，给 02 反方挑战者 |
+| `OPENROUTER_API_KEY`（可选 `OPENROUTER_CLAUDE_MODEL` / `OPENROUTER_GEMINI_MODEL` / `OPENROUTER_GROK_MODEL` / `OPENROUTER_GPT_MODEL`） | 统一路由：01 Claude、02 Gemini、03 Grok、04+仲裁 GPT |
+| `GROK_API_KEY`（`GROK_MODEL` 默认 `grok-4.7`） | xAI 官方源，给 03 执行工程师 |
+| `COARENA_API_KEY`（`COARENA_GPT_MODEL` 默认 `gpt-6-3-astra`） | GPT-6.3 / DeepSeek 免费层，给 04、仲裁、03 |
+| `POLLINATIONS_API_KEY` | Grok / GPT 备线（`x-ai/grok-4.7`、`openai/gpt-6.2-astra`） |
+| `ANYROUTER_API_KEY` / `AGENTROUTER_API_KEY` / `LLM7_API_KEY` | Claude 席位与 GPT 席位的公益站备线 |
+| `CLAUDE_PRIMARY_URL/KEY/MODEL`（同理 `GEMINI_PRIMARY_*`、`GROK_PRIMARY_*`、`GPT_PRIMARY_*`） | 任意 OpenAI 兼容站覆盖对应席位第一顺位 |
 
-> 修改 Vercel 环境变量后，触发一次 Redeploy（或推送一次提交）即可生效，无需改动任何代码；站长也可以直接在 `/roundtable/` 右上角「线路」按钮里临时填入自定义 `Base URL + Key + Model`。
+建议 Muse 每日签到 / 维护的免费额度站（旧清单，仍适用）：Coarena `https://coarena.ai`、AnyRouter `https://anyrouter.top`、AgentRouter `https://agentrouter.org`、Google AI Studio `https://aistudio.google.com/apikey`、Pollinations `https://enter.pollinations.ai/keys`。环境变量改完推一次提交（或 Redeploy）就生效。
 
+### 4. 站长自助 & 改版注意
+- 页面右上「模型」里能看到每一席的线路顺序、现场「测线路」，也能填自己的自定义线路（Base URL + 模型名 + Key，只存在手机本地）。
+- 资源用 `?v=` 版本号缓存（`roundtable/index.html` 里 CSS 和三个 JS 共四处），改过 `roundtable/` 下的文件记得把这四处版本号一起 +1，避免静态缓存旧文件。
+- 页面头部有一段内联脚本会给无尾斜杠地址（如预览站的 `/roundtable`）自动补 `<base>`，别删。
+- `/roundtable/` 带 `noindex`，不进 `sitemap.xml`；工具库已在 `data/tools.json` 里收录入口。

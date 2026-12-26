@@ -2,20 +2,20 @@
   {
     "id": "roundtable",
     "title": "AI 圆桌计划（网页版）",
-    "subtitle": "四方对抗推演 + 战略仲裁者拍板",
+    "subtitle": "四模型交叉验证 + 仲裁者挑共识、分歧与可疑说法",
     "category": "desktop",
     "categoryLabel": "效率与桌面",
     "featured": true,
-    "date": "2026-12-22",
+    "date": "2026-12-26",
     "tags": [
       { "label": "自研复活", "tone": "accent" },
-      { "label": "四模型对抗", "tone": "ok" },
-      { "label": "中英双语", "tone": "info" }
+      { "label": "交叉验证", "tone": "ok" },
+      { "label": "免费直连", "tone": "info" }
     ],
-    "summary": "把旧版桌面圆桌计划完整搬上网页：Claude、Gemini、Grok、GPT 四角色独立找漏洞与对抗推演，最后由战略仲裁者四选一拍板说人话，内置主备多路 API 自动轮换。",
-    "note": "站长自用版，已设访问密码门禁；桌面旧版安装包仍保留在 GitHub Releases 归档。",
+    "summary": "专治单个 AI 的幻觉和疏漏：同一个问题，四个不同家族的模型各自独立作答，再由仲裁者交叉验证——共识、真正的分歧、只有一家这么说、可能漏掉的，分开列给你，最后四选一拍板并说人话。也可以把别的 AI 的回答整段贴进去让它审。",
+    "note": "手机优先，暖米白编辑风；站长自用，设访问密码；不填 Key 也能用（免费网关自动换线），Muse 在 Vercel 填了旗舰 Key 会自动优先。",
     "actions": [
-      { "label": "进入圆桌指挥中心", "href": "/roundtable/", "primary": true },
+      { "label": "进入圆桌", "href": "/roundtable/", "primary": true },
       { "label": "桌面旧版归档", "href": "https://github.com/zkf19637952857-bit/ai-nav/releases/tag/roundtable-archive", "external": true }
     ]
   },

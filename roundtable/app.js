@@ -214,9 +214,6 @@
     if (!last || !last.judge || !last.judge.content) return { kind: 'plain', text: '未裁决' };
     var p = RT_ENGINE.parseVerdict(last.judge.content);
     var shortText = p.kind === 'ok' ? '可信' : p.kind === 'warn' ? '存疑' : p.kind === 'bad' ? '有问题' : p.kind === 'unknown' ? '信息不够' : '已裁决';
-    if (thread.mode !== 'audit') {
-      shortText = p.kind === 'ok' ? '可做' : p.kind === 'warn' ? '小心' : p.kind === 'bad' ? '先别做' : p.kind === 'unknown' ? '信息不够' : '已裁决';
-    }
     return { kind: p.kind, text: shortText };
   }
 
@@ -678,7 +675,7 @@
     p.sections.forEach(function (sec) {
       if (!sec.body) return;
       if (sec.key === 'plain') {
-        html += '<section class="v-block plain"><div class="v-body">💬 ' + renderVerdictBody(sec.body, 'plain') + '</div></section>';
+        html += '<section class="v-block plain"><h3 class="v-title"><span class="dot"></span>' + esc(sec.title || '💬 说人话') + '</h3><div class="v-body">' + renderVerdictBody(sec.body, 'plain') + '</div></section>';
         return;
       }
       html += '<section class="v-block ' + sec.key + '">';
