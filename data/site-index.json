@@ -302,8 +302,8 @@
     "typeLabel": "破甲目录",
     "category": "软件逆向",
     "title": "MuProbe-Agent",
-    "summary": "安卓/iOS 移动端逆向 50+ MCP 与技能集：查壳脱壳、Frida Hook、Flutter 抓包、SO/JNI 分析。",
-    "keywords": "安卓 ios 移动端 逆向 脱壳 frida hook flutter mcp muyang520",
+    "summary": "AI 原生移动端逆向工作台：60FPS 安卓/越狱 iOS 同屏、全协议抓包 MuProxy、JS 逆向浏览器、AI 客户端中枢与 10 套开源 Skills。",
+    "keywords": "安卓 ios 移动端 逆向 同屏 抓包 mitm frida hook flutter mcp 编解码 muyang520",
     "href": "/tools/pojia/#pj-9",
     "date": "2026-12-16"
   },

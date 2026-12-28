@@ -152,7 +152,8 @@ function buildEnvRoutes() {
     gptRoutes.push({ url: COARENA_URL, key: e.COARENA_API_KEY, model: e.COARENA_GPT_MODEL || 'gpt-6-3-astra', label: 'GPT-6.3 Astra · Coarena' });
   }
   if (e.POLLINATIONS_API_KEY) {
-    gptRoutes.push({ url: POLLI_URL, key: e.POLLINATIONS_API_KEY, model: e.POLLINATIONS_GPT_MODEL || 'openai/gpt-6.2-astra', label: 'GPT-6.2 Astra · Pollinations' });
+    const polliGpt = e.POLLINATIONS_GPT_MODEL || 'openai/gpt-6.3-astra';
+    gptRoutes.push({ url: POLLI_URL, key: e.POLLINATIONS_API_KEY, model: polliGpt, label: polliGptLabel(polliGpt) });
   }
   if (e.AGENTROUTER_API_KEY) {
     gptRoutes.push({ url: AGENTROUTER_URL, key: e.AGENTROUTER_API_KEY, model: e.AGENTROUTER_GPT_MODEL || 'gpt-5.6-sol', label: 'GPT-5.6 Sol · AgentRouter' });
@@ -167,6 +168,13 @@ function buildEnvRoutes() {
   gptRoutes.forEach((r) => push('judge', r));
 
   return routes;
+}
+
+function polliGptLabel(model) {
+  const m = String(model || '');
+  if (/gpt-6\.3/i.test(m)) return 'GPT-6.3 Astra · Pollinations';
+  if (/gpt-6\.2/i.test(m)) return 'GPT-6.2 Astra · Pollinations';
+  return m.replace(/^openai\//i, '') + ' · Pollinations';
 }
 
 function publicEnvRoutes(routes) {

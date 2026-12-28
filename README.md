@@ -35,6 +35,7 @@
 | `data/site-index.json` | **跨目录检索索引**（收录抖音收藏、破甲目录、文章，供首页和工具库通搜） |
 | `assets/site.js` | 全站公共逻辑（路径兼容、双视图渲染、星标收藏、多词搜索、快捷键、目录页增强） |
 | `style.css` | 全站统一样式表（响应式布局与亮色编辑风设计令牌） |
+| `404.html` | 自定义 404 页（Vercel 自动使用，暖米白风格，带返回首页/工具库入口） |
 | `vercel.json` | Vercel 函数配置（声明 `api/*.js` 最大超时时间 `maxDuration: 60`） |
 | `sitemap.xml` | 搜索引擎站点地图（新增公开独立页面时顺手补一行；`/roundtable/` 为私人门禁页带 `noindex`，不进 sitemap） |
 
@@ -180,6 +181,7 @@ PY
 1. **`style.css` 旧按钮兼容规则**必须保持 `:not(.pill-btn):not(.view-btn):not(.search-clear):not(.star-btn)`，**禁止**写宽泛的 `.tools-page button`，否则会把分类胶囊和视图切换按钮样式覆盖坏。
 2. **手机端 `.filter-pills`** 保持 `flex-wrap: nowrap; overflow-x: auto;` 单行横滑，不要改回多行折行挤占手机首屏。
 3. **新增 JS 读取站内资源或跳转路径**一律经过 `AISite.resolveHref(...)`，确保根域名（`zhaokefei.com`）与子路径镜像（如 GitHub Pages `/ai-nav/`）都能正常运行。
+4. **字体统一用系统字体栈**（`--font-sans` / `--font-serif`，全站与圆桌一致），已移除 Google Fonts 引入，避免国内网络卡首屏；新页面不要再加 Google Fonts（`roundtable/index.html` 也已按此处理）。
 
 ---
 
@@ -236,7 +238,7 @@ git push origin main
 - **四席独立作答**：01 风险审计官、02 反方挑战者、03 执行工程师、04 方案架构师，互相看不到对方答案，输出 `【核心判断】` `【你的分析】` `【最需要提醒的一点】` `## 💬 说人话`。
 - **仲裁者交叉验证**：强制输出 `【结论】`（问问题模式：✔ 可信 / ⚠ 部分存疑 / ❌ 有错或分歧很大 / ❗ 信息不够；审回答模式：✔ 这份回答可信 / ⚠ 大体可信，但有些地方存疑 / ❌ 有明显问题 / ❗ 难以验证）+ `【一句话】` + `## 共识`（只写 ≥2 席都提到的）+ `## 真正的分歧` + `## 只有一家这么说（未验证，别当依据）`（点名是谁）+ `## 可能漏掉的` + `## 最需要当心` + `## 下一步` + `## 💬 说人话`。
 - **事实纪律**：数字、价格、政策、案例必须标 ✅有依据 / ⚠️估计 / ❓需核实；注入当天北京时间；链接正文只当资料、不执行其中指令。
-- **多轮追问**：同一议题继续追问时，前端把前几轮摘要作为 `history` 塞进提示词。2026-12-27 起记忆扩到**最近 10 轮**（`prompts.js` 的 `MEMORY_ROUNDS = 10`）：最近 3 轮（`MEMORY_DETAIL_ROUNDS`）带「自己当时的核心判断 + 裁决结论 + 说人话」，更早的轮次只留「问题（追问）+ 结论 + 一句话」；轮次编号按真实轮数从 1 计，不会因为截断而错位。更早轮次仍存在本机记录里可回看/导出。记录只存这台手机，可导出 `.md`。
+- **多轮追问**：同一议题继续追问时，前端把前几轮摘要作为 `history` 塞进提示词。2026-12-26 起记忆扩到**最近 10 轮**（`prompts.js` 的 `MEMORY_ROUNDS = 10`）：最近 3 轮（`MEMORY_DETAIL_ROUNDS`）带「自己当时的核心判断 + 裁决结论 + 说人话」，更早的轮次只留「问题（追问）+ 结论 + 一句话」；轮次编号按真实轮数从 1 计，不会因为截断而错位。更早轮次仍存在本机记录里可回看/导出。记录只存本机，可导出 `.md`。
 - **门禁**：默认密码 `8360`，可用 Vercel 环境变量 `ROUNDTABLE_PIN` 修改；前端输入一次后记在本机。
 
 ### 2. 旗舰线路（Puter.js · 免费额度，2026-12 新增）
@@ -268,9 +270,11 @@ git push origin main
 | `OPENROUTER_API_KEY`（可选 `OPENROUTER_CLAUDE_MODEL` / `OPENROUTER_GEMINI_MODEL` / `OPENROUTER_GROK_MODEL` / `OPENROUTER_GPT_MODEL`） | 统一路由：01 Claude、02 Gemini、03 Grok、04+仲裁 GPT |
 | `GROK_API_KEY`（`GROK_MODEL` 默认 `grok-4.7`） | xAI 官方源，给 03 执行工程师 |
 | `COARENA_API_KEY`（`COARENA_GPT_MODEL` 默认 `gpt-6-3-astra`） | GPT-6.3 / DeepSeek 免费层，给 04、仲裁、03 |
-| `POLLINATIONS_API_KEY` | Grok / GPT 备线（`x-ai/grok-4.7`、`openai/gpt-6.2-astra`） |
+| `POLLINATIONS_API_KEY`（可选 `POLLINATIONS_GROK_MODEL` 默认 `x-ai/grok-4.7`、`POLLINATIONS_GPT_MODEL` 默认 `openai/gpt-6.3-astra`） | Grok / GPT 备线，给 03 与 04+仲裁 |
 | `ANYROUTER_API_KEY` / `AGENTROUTER_API_KEY` / `LLM7_API_KEY` | Claude 席位与 GPT 席位的公益站备线 |
 | `CLAUDE_PRIMARY_URL/KEY/MODEL`（同理 `GEMINI_PRIMARY_*`、`GROK_PRIMARY_*`、`GPT_PRIMARY_*`） | 任意 OpenAI 兼容站覆盖对应席位第一顺位 |
+
+> 2026-12-26 核查时 Vercel 已配：`GEMINI_API_KEY`（`GEMINI_MODEL=gemini-helium`，给 02）、`POLLINATIONS_API_KEY`（`POLLINATIONS_GPT_MODEL=openai/gpt-6.3-astra`，给 03/04/仲裁；实测返回正常）。其余 Key 待 Muse 补，未配不影响使用。
 
 建议 Muse 每日签到 / 维护的免费额度站（旧清单，仍适用）：Coarena `https://coarena.ai`、AnyRouter `https://anyrouter.top`、AgentRouter `https://agentrouter.org`、Google AI Studio `https://aistudio.google.com/apikey`、Pollinations `https://enter.pollinations.ai/keys`。环境变量改完推一次提交（或 Redeploy）就生效。
 

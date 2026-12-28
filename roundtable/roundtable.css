@@ -26,8 +26,8 @@
   --s2: #9A7322;
   --s3: #3F7A6B;
   --s4: #566B99;
-  --font-serif: 'Noto Serif SC', 'Songti SC', Georgia, serif;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --font-serif: 'Songti SC', 'STSong', 'SimSun', Georgia, 'Times New Roman', serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --r-sm: 8px;
   --r-md: 12px;
