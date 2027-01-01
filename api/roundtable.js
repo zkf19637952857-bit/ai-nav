@@ -10,8 +10,13 @@
 // =====================================================================
 
 const crypto = require('crypto');
+const dns = require('dns');
+const https = require('https');
+const net = require('net');
 
-const ACCESS_PIN = String(process.env.ROUNDTABLE_PIN || '8360').trim();
+// 仓库是公开的，密码只能来自环境变量；没配置时一律拒绝
+const ACCESS_PIN = String(process.env.ROUNDTABLE_PIN || '').trim();
+const NO_PIN_ERROR = '服务端还没设置访问密码（Vercel 环境变量 ROUNDTABLE_PIN）';
 
 const OVH_URL = 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions';
 const KILO_URL = 'https://api.kilo.ai/api/gateway/chat/completions';
@@ -24,42 +29,34 @@ const LLM7_URL = 'https://api.llm7.io/v1/chat/completions';
 const ANYROUTER_URL = 'https://anyrouter.top/v1/chat/completions';
 const AGENTROUTER_URL = 'https://agentrouter.org/v1/chat/completions';
 
+// provider 通道只服务页面内置的免费线路，模型名单需与 engine.js 的 FREE_CHAINS 保持一致；
+// 带 Key 的旗舰线路只能走 envRouteId，调用方不能指定模型
 const PROVIDERS = {
-  ovh: { url: OVH_URL },
-  kilo: { url: KILO_URL, keyEnv: 'KILO_API_KEY', optionalKey: true },
-  gemini: { url: GEMINI_URL, keyEnv: 'GEMINI_API_KEY' },
-  openrouter: { url: OPENROUTER_URL, keyEnv: 'OPENROUTER_API_KEY' },
-  grok: { url: GROK_URL, keyEnv: 'GROK_API_KEY' },
-  pollinations: { url: POLLI_URL, keyEnv: 'POLLINATIONS_API_KEY', optionalKey: true },
-  coarena: { url: COARENA_URL, keyEnv: 'COARENA_API_KEY' },
-  llm7: { url: LLM7_URL, keyEnv: 'LLM7_API_KEY' },
-  anyrouter: { url: ANYROUTER_URL, keyEnv: 'ANYROUTER_API_KEY' },
-  agentrouter: { url: AGENTROUTER_URL, keyEnv: 'AGENTROUTER_API_KEY' }
+  kilo: {
+    url: KILO_URL,
+    keyEnv: 'KILO_API_KEY',
+    models: [
+      'nvidia/nemotron-3.5-super-vl:free',
+      'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
+      'nvidia/nemotron-3.5-lightning:free',
+      'upstage/solar-mini-4-5-free'
+    ]
+  },
+  ovh: {
+    url: OVH_URL,
+    models: [
+      'DeepSeek-V4.1-Flash-1017',
+      'Mistral-Small-3.2-24B-Instruct-2506',
+      'Meta-Llama-3_3-70B-Instruct',
+      'gemma-4-26b-a4b',
+      'gpt-oss-120b',
+      'qwen3-vl-30b-a3b'
+    ]
+  }
 };
 
-// 允许用户自定义线路代理到的 OpenAI 兼容域名（防止变成开放代理）
-const ALLOWED_CUSTOM_HOSTS = [
-  'api.openai.com',
-  'api.kilo.ai',
-  'oai.endpoints.kepler.ai.cloud.ovh.net',
-  'openrouter.ai',
-  'generativelanguage.googleapis.com',
-  'api.x.ai',
-  'api.groq.com',
-  'api.mistral.ai',
-  'api.deepseek.com',
-  'gen.pollinations.ai',
-  'api.llm7.io',
-  'coarena.ai',
-  'anyrouter.top',
-  'agentrouter.org',
-  'dashscope.aliyuncs.com',
-  'api.moonshot.cn',
-  'api.siliconflow.cn',
-  'api.minimax.chat',
-  'ark.cn-beijing.volces.com',
-  'api.stepfun.com'
-];
+const MAX_OUTPUT_TOKENS = 2400;
+const MAX_INPUT_CHARS = 120000;
 
 function timingSafeMatch(a, b) {
   const sa = Buffer.from(String(a || '').trim(), 'utf8');
@@ -109,7 +106,7 @@ function buildEnvRoutes() {
     push('auditor', { url: LLM7_URL, key: e.LLM7_API_KEY, model: e.LLM7_CLAUDE_MODEL || 'claude-sonnet-5', label: 'Claude Sonnet 5 · LLM7' });
   }
   if (e.OPENROUTER_API_KEY) {
-    push('auditor', { url: OPENROUTER_URL, key: e.OPENROUTER_API_KEY, model: e.OPENROUTER_CLAUDE_MODEL || 'anthropic/claude-sonnet-5.6', label: 'Claude Sonnet 5.6 · OpenRouter' });
+    push('auditor', { url: OPENROUTER_URL, key: e.OPENROUTER_API_KEY, model: e.OPENROUTER_CLAUDE_MODEL || 'z-ai/glm-5.3:free', label: openRouterLabel(e.OPENROUTER_CLAUDE_MODEL || 'z-ai/glm-5.3:free') });
   }
 
   // 02 反方挑战者（原 Gemini 席位）
@@ -123,7 +120,7 @@ function buildEnvRoutes() {
     push('challenger', { url: LLM7_URL, key: e.LLM7_API_KEY, model: e.LLM7_GEMINI_MODEL || 'gemini-4-neon', label: 'Gemini · LLM7' });
   }
   if (e.OPENROUTER_API_KEY) {
-    push('challenger', { url: OPENROUTER_URL, key: e.OPENROUTER_API_KEY, model: e.OPENROUTER_GEMINI_MODEL || 'google/gemini-4-neon', label: 'Gemini 4 Neon · OpenRouter' });
+    push('challenger', { url: OPENROUTER_URL, key: e.OPENROUTER_API_KEY, model: e.OPENROUTER_GEMINI_MODEL || 'google/gemma-4-31b-it:free', label: openRouterLabel(e.OPENROUTER_GEMINI_MODEL || 'google/gemma-4-31b-it:free') });
   }
 
   // 03 执行工程师（原 Grok / DeepSeek 席位）
@@ -140,7 +137,7 @@ function buildEnvRoutes() {
     push('engineer', { url: COARENA_URL, key: e.COARENA_API_KEY, model: e.COARENA_SEAT3_MODEL || 'deepseek-v4-1-flash-1017', label: 'DeepSeek V4.1 · Coarena' });
   }
   if (e.OPENROUTER_API_KEY) {
-    push('engineer', { url: OPENROUTER_URL, key: e.OPENROUTER_API_KEY, model: e.OPENROUTER_GROK_MODEL || 'x-ai/grok-4.7', label: 'Grok 4.7 · OpenRouter' });
+    push('engineer', { url: OPENROUTER_URL, key: e.OPENROUTER_API_KEY, model: e.OPENROUTER_GROK_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b:free', label: openRouterLabel(e.OPENROUTER_GROK_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b:free') });
   }
 
   // 04 方案架构师 + 仲裁者
@@ -159,7 +156,7 @@ function buildEnvRoutes() {
     gptRoutes.push({ url: AGENTROUTER_URL, key: e.AGENTROUTER_API_KEY, model: e.AGENTROUTER_GPT_MODEL || 'gpt-5.6-sol', label: 'GPT-5.6 Sol · AgentRouter' });
   }
   if (e.OPENROUTER_API_KEY) {
-    gptRoutes.push({ url: OPENROUTER_URL, key: e.OPENROUTER_API_KEY, model: e.OPENROUTER_GPT_MODEL || 'openai/gpt-6.3-astra', label: 'GPT-6.3 Astra · OpenRouter' });
+    gptRoutes.push({ url: OPENROUTER_URL, key: e.OPENROUTER_API_KEY, model: e.OPENROUTER_GPT_MODEL || 'z-ai/glm-5.3:free', label: openRouterLabel(e.OPENROUTER_GPT_MODEL || 'z-ai/glm-5.3:free') });
   }
   if (e.LLM7_API_KEY) {
     gptRoutes.push({ url: LLM7_URL, key: e.LLM7_API_KEY, model: e.LLM7_GPT_MODEL || 'gpt-6.3-astra', label: 'GPT-6.3 Astra · LLM7' });
@@ -168,6 +165,10 @@ function buildEnvRoutes() {
   gptRoutes.forEach((r) => push('judge', r));
 
   return routes;
+}
+
+function openRouterLabel(model) {
+  return String(model).replace(/^[^/]+\//, '').replace(/:free$/, '') + ' · OpenRouter';
 }
 
 function polliGptLabel(model) {
@@ -201,26 +202,6 @@ function configuredFlags() {
   };
 }
 
-function isPrivateHost(host) {
-  const h = String(host || '').toLowerCase();
-  if (h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0' || h === '::1' || h.endsWith('.local')) return true;
-  if (/^(10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h)) return true;
-  return false;
-}
-
-function safeCustomUrl(raw) {
-  try {
-    const u = new URL(raw);
-    if (u.protocol !== 'https:') return '';
-    const h = u.hostname.toLowerCase();
-    if (isPrivateHost(h)) return '';
-    if (!ALLOWED_CUSTOM_HOSTS.includes(h)) return '';
-    return u.toString();
-  } catch (_) {
-    return '';
-  }
-}
-
 async function readJsonBody(req) {
   if (req.body && typeof req.body === 'object') return req.body;
   if (typeof req.body === 'string' && req.body.trim()) return JSON.parse(req.body);
@@ -249,35 +230,72 @@ function stripHtml(html) {
   return s.replace(/\s+/g, ' ').trim();
 }
 
-async function fetchUrlText(rawUrl) {
-  let target = safeCustomUrl(rawUrl);
-  if (!target) {
-    try {
-      const u = new URL(rawUrl);
-      if (u.protocol === 'https:' && !isPrivateHost(u.hostname)) target = u.toString();
-    } catch (_) { target = ''; }
-  }
-  if (!target) return { ok: false, error: '只支持公开的 https 链接' };
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 8000);
-  try {
-    const r = await fetch(target, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; RoundtableFetch/1.0)', 'Accept': 'text/html,application/json,text/plain;q=0.9,*/*;q=0.5' },
-      signal: ctrl.signal,
-      redirect: 'follow'
+// 抓链接只许连公网地址。检查放在 DNS 解析那一步，域名指向内网、跳转到内网都拦得住
+const PRIVATE_NETS = new net.BlockList();
+[['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12],
+  ['192.0.0.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 3]]
+  .forEach(([ip, bits]) => PRIVATE_NETS.addSubnet(ip, bits, 'ipv4'));
+[['::', 128], ['::1', 128], ['64:ff9b::', 96], ['2002::', 16], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8]]
+  .forEach(([ip, bits]) => PRIVATE_NETS.addSubnet(ip, bits, 'ipv6'));
+
+function isPrivateAddress(ip) {
+  return PRIVATE_NETS.check(ip, net.isIP(ip) === 6 ? 'ipv6' : 'ipv4');
+}
+
+function publicLookup(hostname, options, callback) {
+  dns.lookup(hostname, { all: true, family: options.family || 0 }, (err, list) => {
+    if (err) return callback(err);
+    if (!list.length || list.some((a) => isPrivateAddress(a.address))) return callback(new Error('private address'));
+    if (options.all) return callback(null, list);
+    callback(null, list[0].address, list[0].family);
+  });
+}
+
+function getPublicHttps(rawUrl, signal, redirectsLeft) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(rawUrl);
+    const host = u.hostname.replace(/^\[|\]$/g, '');
+    if (u.protocol !== 'https:' || (net.isIP(host) && isPrivateAddress(host))) return reject(new Error('blocked'));
+    const request = https.get(u, {
+      lookup: publicLookup,
+      signal,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; RoundtableFetch/1.0)',
+        'Accept': 'text/html,application/json,text/plain;q=0.9,*/*;q=0.5',
+        'Accept-Encoding': 'identity'
+      }
+    }, (r) => {
+      const status = r.statusCode;
+      if (status >= 300 && status < 400 && r.headers.location) {
+        r.resume();
+        if (!redirectsLeft) return reject(new Error('too many redirects'));
+        return resolve(getPublicHttps(new URL(r.headers.location, u).toString(), signal, redirectsLeft - 1));
+      }
+      const chunks = [];
+      let size = 0;
+      const done = () => resolve({ status, type: String(r.headers['content-type'] || '').toLowerCase(), text: Buffer.concat(chunks).toString('utf8') });
+      r.on('data', (c) => {
+        chunks.push(c);
+        size += c.length;
+        if (size >= 500000) { done(); request.destroy(); }
+      });
+      r.on('end', done);
+      r.on('error', reject);
     });
-    if (!r.ok) return { ok: false, error: '链接返回 HTTP ' + r.status };
-    const ct = (r.headers.get('content-type') || '').toLowerCase();
-    if (!/text|html|json|xml/.test(ct)) return { ok: false, error: '不是文本网页' };
-    const raw = (await r.text()).slice(0, 500000);
-    const titleM = raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-    const isJson = ct.includes('json');
-    const text = isJson ? raw.replace(/\s+/g, ' ').slice(0, 4000) : stripHtml(raw).slice(0, 4000);
+    request.on('error', reject);
+  });
+}
+
+async function fetchUrlText(rawUrl) {
+  try {
+    const r = await getPublicHttps(rawUrl, AbortSignal.timeout(8000), 3);
+    if (r.status < 200 || r.status >= 300) return { ok: false, error: '链接返回 HTTP ' + r.status };
+    if (!/text|html|json|xml/.test(r.type)) return { ok: false, error: '不是文本网页' };
+    const titleM = r.text.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    const text = r.type.includes('json') ? r.text.replace(/\s+/g, ' ').slice(0, 4000) : stripHtml(r.text).slice(0, 4000);
     return { ok: true, title: titleM ? stripHtml(titleM[1]).slice(0, 120) : '', text };
   } catch (e) {
-    return { ok: false, error: '抓取失败或超时' };
-  } finally {
-    clearTimeout(timer);
+    return { ok: false, error: '只支持公开的 https 链接，或抓取超时' };
   }
 }
 
@@ -293,35 +311,28 @@ async function handleChat(req, res, body) {
     }
     if (!target) return sendJson(res, 400, { ok: false, error: '未知的站内线路：' + body.envRouteId });
   } else if (body.provider) {
-    const p = PROVIDERS[String(body.provider)];
-    if (!p) return sendJson(res, 400, { ok: false, error: '未知的免费网关' });
-    let key = '';
-    if (p.keyEnv) {
-      key = String(env[p.keyEnv] || '').trim();
-      if (!key && !p.optionalKey) return sendJson(res, 400, { ok: false, code: 'NO_KEY', error: p.keyEnv + ' 未配置' });
+    const name = String(body.provider);
+    const p = Object.prototype.hasOwnProperty.call(PROVIDERS, name) ? PROVIDERS[name] : null;
+    if (!p || !p.models.includes(body.model)) {
+      return sendJson(res, 403, { ok: false, error: '这个模型不在免费线路名单里' });
     }
-    target = { url: p.url, key, model: String(body.model || ''), label: body.model || '' };
-  } else if (body.url) {
-    const safe = safeCustomUrl(body.url);
-    if (!safe) return sendJson(res, 403, { ok: false, error: '这个自定义地址不在允许列表里' });
-    target = { url: normalizeChatUrl(safe), key: String(body.apiKey || ''), model: String(body.model || ''), label: body.model || '' };
+    const key = p.keyEnv ? String(env[p.keyEnv] || '').trim() : '';
+    target = { url: p.url, key, model: body.model, label: body.model };
   }
 
   if (!target || !target.model) return sendJson(res, 400, { ok: false, error: '缺少模型名或线路' });
   if (!Array.isArray(body.messages) || !body.messages.length) return sendJson(res, 400, { ok: false, error: '缺少 messages' });
+  if (JSON.stringify(body.messages).length > MAX_INPUT_CHARS) return sendJson(res, 413, { ok: false, error: '内容太长了' });
 
   const payload = {
     model: target.model,
     messages: body.messages.slice(0, 6),
     stream: body.stream !== false,
     temperature: typeof body.temperature === 'number' ? body.temperature : 0.5,
-    max_tokens: Math.min(Math.max(Number(body.max_tokens) || 1800, 16), 8000)
+    max_tokens: Math.min(Math.max(Number(body.max_tokens) || 1800, 16), MAX_OUTPUT_TOKENS)
   };
-  if (body.extraBody && typeof body.extraBody === 'object') {
-    Object.keys(body.extraBody).forEach((k) => {
-      if (['model', 'messages', 'stream', 'max_tokens', 'temperature'].includes(k)) return;
-      payload[k] = body.extraBody[k];
-    });
+  if (body.extraBody && typeof body.extraBody === 'object' && body.extraBody.reasoning) {
+    payload.reasoning = body.extraBody.reasoning;
   }
 
   const headers = {
@@ -387,7 +398,7 @@ module.exports = async function handler(req, res) {
     const routes = buildEnvRoutes();
     sendJson(res, 200, {
       ok: true,
-      pinRequired: Boolean(ACCESS_PIN),
+      pinRequired: true,
       configured: configuredFlags(),
       envRoutes: publicEnvRoutes(routes)
     });
@@ -410,6 +421,11 @@ module.exports = async function handler(req, res) {
   const action = String(body.action || '');
   const headerPin = req.headers['x-roundtable-pin'] || body.pin || '';
 
+  if (!ACCESS_PIN) {
+    sendJson(res, 503, { ok: false, code: 'NO_PIN', error: NO_PIN_ERROR });
+    return;
+  }
+
   if (action === 'auth') {
     if (!timingSafeMatch(headerPin, ACCESS_PIN)) {
       sendJson(res, 401, { ok: false, code: 'INVALID_PIN', error: '访问密码不正确' });
@@ -424,7 +440,7 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  // 其余动作都需要门禁码（默认 8360，可在 Vercel 环境变量 ROUNDTABLE_PIN 修改）
+  // 其余动作都需要门禁码
   if (!timingSafeMatch(headerPin, ACCESS_PIN)) {
     sendJson(res, 401, { ok: false, code: 'INVALID_PIN', error: '请先输入访问密码' });
     return;

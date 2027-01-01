@@ -29,7 +29,7 @@
     auditor: [
       F('kilo', 'nvidia/nemotron-3.5-super-vl:free', 'Nemotron 3.5 Super', { extraBody: NO_THINK }),
       F('ovh', 'DeepSeek-V4.1-Flash-1017', 'DeepSeek V4.1 Flash'),
-      F('kilo', 'reflection/beam-contributor', 'Beam 1.0', { extraBody: NO_THINK }),
+      F('kilo', 'nvidia/nemotron-3.5-lightning:free', 'Nemotron 3.5 Lightning', { extraBody: NO_THINK }),
       F('ovh', 'Mistral-Small-3.2-24B-Instruct-2506', 'Mistral Small 3.2')
     ],
     challenger: [
@@ -39,7 +39,7 @@
       F('ovh', 'gemma-4-26b-a4b', 'Gemma 4 26B')
     ],
     engineer: [
-      F('kilo', 'reflection/beam-contributor', 'Beam 1.0', { extraBody: NO_THINK }),
+      F('kilo', 'nvidia/nemotron-3.5-lightning:free', 'Nemotron 3.5 Lightning', { extraBody: NO_THINK }),
       F('ovh', 'Mistral-Small-3.2-24B-Instruct-2506', 'Mistral Small 3.2'),
       F('kilo', 'upstage/solar-mini-4-5-free', 'Solar Mini 4.5'),
       F('ovh', 'gpt-oss-120b', 'GPT-OSS 120B')
@@ -53,7 +53,7 @@
     judge: [
       F('kilo', 'upstage/solar-mini-4-5-free', 'Solar Mini 4.5', { temperature: 0.3, timeoutMs: 55000, firstByteMs: 20000 }),
       F('kilo', 'nvidia/nemotron-3.5-super-vl:free', 'Nemotron 3.5 Super', { temperature: 0.3, timeoutMs: 55000, firstByteMs: 20000, extraBody: NO_THINK }),
-      F('kilo', 'reflection/beam-contributor', 'Beam 1.0', { temperature: 0.3, timeoutMs: 55000, firstByteMs: 20000, extraBody: NO_THINK }),
+      F('kilo', 'nvidia/nemotron-3.5-lightning:free', 'Nemotron 3.5 Lightning', { temperature: 0.3, timeoutMs: 55000, firstByteMs: 20000, extraBody: NO_THINK }),
       F('kilo', 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', 'Nemotron 3 Nano', { temperature: 0.3, timeoutMs: 55000, firstByteMs: 20000, extraBody: NO_THINK }),
       F('ovh', 'DeepSeek-V4.1-Flash-1017', 'DeepSeek V4.1 Flash', { temperature: 0.3, timeoutMs: 55000, firstByteMs: 20000 }),
       F('ovh', 'Mistral-Small-3.2-24B-Instruct-2506', 'Mistral Small 3.2', { temperature: 0.3, timeoutMs: 55000, firstByteMs: 20000 })
@@ -76,8 +76,8 @@
       { model: 'x-ai/grok-4.7', label: 'Grok 4.7' }
     ],
     architect: [
-      { model: 'gpt-6.3-astra', label: 'GPT-6.3 Astra', reasoningEffort: 'low' },
-      { model: 'gpt-6.2-astra', label: 'GPT-6.2 Astra', reasoningEffort: 'low' }
+      { model: 'gpt-6.2-astra', label: 'GPT-6.2 Astra', reasoningEffort: 'low' },
+      { model: 'gpt-6.3-astra', label: 'GPT-6.3 Astra', reasoningEffort: 'low' }
     ],
     judge: [
       { model: 'gpt-6.3-astra', label: 'GPT-6.3 Astra', reasoningEffort: 'low', maxTokens: 2300 },
@@ -221,7 +221,7 @@
       ready: state.puterReady,
       signedIn: state.puterSignedIn,
       user: state.puterUser,
-      platforms: ['Claude Sonnet 5.6', 'Gemini 4 Carbon', 'Grok 4.7', 'GPT-6.3 Astra']
+      platforms: ['Claude Sonnet 5.6', 'Gemini 4 Carbon', 'Grok 4.7', 'GPT-6.2 / 6.3 Astra']
     };
   }
 
@@ -348,10 +348,12 @@
       var chain = [];
 
       // 1) 用户在「模型」里填的自定义线路（浏览器直连）
-      var cslot = custom[seatId] || (seatId === 'judge' ? custom.architect : null);
+      var inherited = seatId === 'judge' && !custom.judge;
+      var cslot = custom[seatId] || (inherited ? custom.architect : null);
       if (cslot && cslot.url && cslot.model) {
         chain.push({
           custom: true,
+          inherited: inherited,
           url: normalizeUrl(cslot.url),
           model: String(cslot.model).trim(),
           apiKey: String(cslot.apiKey || '').trim(),
@@ -394,11 +396,46 @@
       });
 
       // 4) 内置免费开源模型线路（兜底，永远在最后）
-      (FREE_CHAINS[seatId] || []).forEach(function (r) {
-        chain.push(Object.assign({ providerLabel: r.provider === 'ovh' ? 'OVH 免费推理' : 'Kilo 免费网关' }, r));
+      var used = {};
+      var pushFree = function (r, extra) {
+        used[modelKey(r.model)] = true;
+        chain.push(Object.assign({ providerLabel: r.provider === 'ovh' ? 'OVH 免费推理' : 'Kilo 免费网关' }, r, extra));
+      };
+      (FREE_CHAINS[seatId] || []).forEach(function (r) { pushFree(r); });
+      // 自己那几条都断了或被占了，再借别席的模型
+      var borrowed = seatId === 'judge' ? { temperature: 0.3, timeoutMs: 55000, firstByteMs: 20000 } : null;
+      ['auditor', 'challenger', 'engineer', 'architect'].forEach(function (other) {
+        (FREE_CHAINS[other] || []).forEach(function (r) {
+          if (!used[modelKey(r.model)]) pushFree(r, Object.assign({ borrowed: true }, borrowed));
+        });
       });
       out[seatId] = chain;
     });
+    return out;
+  }
+
+  /* ===== 线路健康记忆：刚失败过的线路先排到后面，过一会儿再给机会 ===== */
+  var HEALTH_KEY = 'rt3-health-v1';
+  var COOLDOWN_MS = 10 * 60 * 1000;
+  var RATE_LIMIT_COOLDOWN_MS = 2 * 60 * 1000;
+  // 单次请求的总时长上限，要小于站内代理的 56 秒
+  var MAX_TOTAL_MS = 55000;
+  var health = {};
+  try { health = JSON.parse(window.localStorage.getItem(HEALTH_KEY) || '{}') || {}; } catch (e) {}
+
+  function routeId(r) {
+    return (r.puter ? 'puter' : r.envRouteId ? 'env:' + r.envRouteId : r.custom ? r.url : r.provider) + '|' + r.model;
+  }
+  function isCooling(r) { return (health[routeId(r)] || 0) > Date.now(); }
+  function markRoute(r, ok, error) {
+    if (ok) delete health[routeId(r)];
+    else health[routeId(r)] = Date.now() + (/429|rate limit/i.test(String(error)) ? RATE_LIMIT_COOLDOWN_MS : COOLDOWN_MS);
+    try { window.localStorage.setItem(HEALTH_KEY, JSON.stringify(health)); } catch (e) {}
+  }
+
+  async function attempt(route, opts) {
+    var out = route.puter ? await attemptPuterRoute(route, opts) : await attemptRoute(route, opts);
+    markRoute(route, out.ok, out.error);
     return out;
   }
 
@@ -479,6 +516,8 @@
     var content = '';
     var usedModel = '';
     var pending = '';
+    var finish = '';
+    var sawDone = false;
     while (true) {
       var chunk = await reader.read();
       if (chunk.done) break;
@@ -490,7 +529,8 @@
         buf = buf.slice(nl + 1);
         if (!line || line.indexOf('data:') !== 0) continue;
         var data = line.slice(5).trim();
-        if (!data || data === '[DONE]') continue;
+        if (data === '[DONE]') { sawDone = true; continue; }
+        if (!data) continue;
         var j;
         try { j = JSON.parse(data); } catch (_) { continue; }
         if (j && j.model) usedModel = j.model;
@@ -500,6 +540,7 @@
         }
         var ch = j && j.choices && j.choices[0];
         if (!ch) continue;
+        if (ch.finish_reason) finish = ch.finish_reason;
         var d = ch.delta || ch.message || {};
         var piece = '';
         if (typeof d.content === 'string') piece = d.content;
@@ -520,7 +561,9 @@
       }
     }
     if (pending && onDelta) onDelta(content);
-    return { content: content, usedModel: usedModel };
+    // 字数用光，或者流没有任何结束标记就断了，都算没写完
+    var cut = !finish && !sawDone;
+    return { content: content, usedModel: usedModel, truncated: cut || finish === 'length', cut: cut };
   }
 
   async function consumeJson(resp, onDelta) {
@@ -537,15 +580,17 @@
     if (Array.isArray(c)) c = c.map(function (x) { return (x && (x.text || x.content)) || ''; }).join('');
     c = String(c || '');
     if (c && onDelta) onDelta(c);
-    return { content: c, usedModel: (j && j.model) || '' };
+    return { content: c, usedModel: (j && j.model) || '', truncated: !!(ch && ch.finish_reason === 'length') };
   }
 
   async function attemptRoute(route, opts) {
     var t0 = Date.now();
-    var timeoutMs = route.timeoutMs || opts.timeoutMs || 28000;
+    // timeoutMs 指多久没有新内容才放弃；只要还在出字就让它写，直到总时长上限
+    var idleMs = route.timeoutMs || opts.timeoutMs || 28000;
+    var maxMs = route.maxMs || Math.max(idleMs, MAX_TOTAL_MS);
     var firstByteMs = route.firstByteMs || opts.firstByteMs || 15000;
     var ctrl = new AbortController();
-    var timedOut = false;
+    var timedOut = '';
     var stalled = false;
     var content = '';
     var usedModel = '';
@@ -554,13 +599,20 @@
       if (opts.signal.aborted) throw makeAbortError();
       opts.signal.addEventListener('abort', onAbort);
     }
-    var timer = setTimeout(function () { timedOut = true; try { ctrl.abort(); } catch (_) {} }, timeoutMs);
+    var expire = function (why) { timedOut = why; try { ctrl.abort(); } catch (_) {} };
+    var totalTimer = setTimeout(function () { expire('等了 ' + Math.round(maxMs / 1000) + ' 秒没答完'); }, maxMs);
+    var idleTimer = null;
+    var armIdle = function () {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(function () { expire('超过 ' + Math.round(idleMs / 1000) + ' 秒没有新内容'); }, idleMs);
+    };
+    armIdle();
     var firstTimer = setTimeout(function () { stalled = true; try { ctrl.abort(); } catch (_) {} }, firstByteMs);
     var gotActivity = false;
     var markActivity = function () {
-      if (gotActivity) return;
       gotActivity = true;
       clearTimeout(firstTimer);
+      armIdle();
     };
 
     var trackDelta = function (full) {
@@ -587,6 +639,7 @@
       }
       content = (out.content || '').trim();
       usedModel = out.usedModel || '';
+      if (out.cut && content.length < 140) throw new Error('连接中途断了');
       if (content.length < 2) {
         var emptyErr = new Error('返回了空内容');
         emptyErr.status = 200;
@@ -597,6 +650,7 @@
         content: content,
         usedModel: usedModel,
         ms: Date.now() - t0,
+        truncated: !!out.truncated,
         route: route
       };
     } catch (e) {
@@ -614,7 +668,7 @@
       }
       var errMsg;
       if (stalled && !gotActivity) errMsg = '等了 ' + Math.round(firstByteMs / 1000) + ' 秒没开始输出';
-      else if (timedOut) errMsg = '等了 ' + Math.round(timeoutMs / 1000) + ' 秒没答完';
+      else if (timedOut) errMsg = timedOut;
       else errMsg = String((e && e.message) || e).slice(0, 140);
       return {
         ok: false,
@@ -623,19 +677,52 @@
         route: route
       };
     } finally {
-      clearTimeout(timer);
+      clearTimeout(totalTimer);
+      clearTimeout(idleTimer);
       clearTimeout(firstTimer);
       if (opts.signal) opts.signal.removeEventListener('abort', onAbort);
     }
   }
 
-  // 依次尝试一条链上的线路，直到有一条答出来
+  /* ===== 模型去重：同一轮里，席位 / 质询 / 仲裁尽量各用各的模型 ===== */
+  // 同一个模型经不同网关时写法不同（openai/gpt-6.3-astra、gpt-6-3-astra、xxx:free），归一后再比
+  function modelKey(model) {
+    return String(model || '').toLowerCase().replace(/^.*\//, '').replace(/:free$/, '').replace(/\./g, '-');
+  }
+
+  // claims: { 模型: 占用者 }。仲裁的首选如果是旗舰或专门指定的线路，先给它留着
+  function createClaims(chains) {
+    var claims = {};
+    var judge = (chains && chains.judge) || [];
+    var first = judge.find(function (r) { return !isCooling(r); }) || judge[0];
+    if (first && (first.puter || first.envRouteId || (first.custom && !first.inherited))) {
+      claims[modelKey(first.model)] = 'judge';
+    }
+    return claims;
+  }
+
+  // 依次尝试一条链上的线路，直到有一条答出来；别人占着的模型排到最后，实在没别的才重复用
   async function callWithChain(chain, opts) {
     var attempts = [];
-    for (var i = 0; i < chain.length; i++) {
-      var route = chain[i];
+    var claims = opts.claims || {};
+    var remaining = chain.slice();
+    var isFree = function (r) {
+      var owner = claims[modelKey(r.model)];
+      return !owner || owner === opts.seatId;
+    };
+    var startedAt = Date.now();
+    for (var i = 0; remaining.length; i++) {
+      if (opts.budgetMs && Date.now() - startedAt >= opts.budgetMs) break;
+      var idx = remaining.findIndex(function (r) { return isFree(r) && !isCooling(r); });
+      if (idx < 0) idx = remaining.findIndex(isFree);
+      // 必须重复时，也先别占仲裁的模型
+      if (idx < 0) idx = remaining.findIndex(function (r) { return claims[modelKey(r.model)] !== 'judge'; });
+      var route = remaining.splice(idx < 0 ? 0 : idx, 1)[0];
+      var key = modelKey(route.model);
+      var claimedHere = !!opts.seatId && !claims[key];
+      if (claimedHere) claims[key] = opts.seatId;
       if (opts.onAttempt) opts.onAttempt(route, i);
-      var out = route.puter ? await attemptPuterRoute(route, opts) : await attemptRoute(route, opts);
+      var out = await attempt(route, opts);
       if (out.ok) {
         attempts.push({ label: route.label || route.model, ok: true, ms: out.ms, error: '' });
         var usedModel = out.usedModel || '';
@@ -643,6 +730,7 @@
           ok: true,
           content: out.content,
           model: usedModel || route.model || route.label || '',
+          modelKey: key,
           displayLabel: route.label || usedModel || route.model || '',
           providerLabel: route.providerLabel || '',
           truncated: !!out.truncated,
@@ -650,22 +738,33 @@
           attempts: attempts
         };
       }
+      if (claimedHere) delete claims[key];
       attempts.push({ label: route.label || route.model, ok: false, ms: out.ms, error: out.error });
       if (opts.onAttemptFail) opts.onAttemptFail(route, i, out.error);
     }
     return { ok: false, error: attempts.length ? attempts[attempts.length - 1].error : '没有可用线路', attempts: attempts };
   }
 
-  /* ===== 对外：跑一席 / 跑仲裁 ===== */
+  /* ===== 对外：跑一席 / 跑质询 / 跑仲裁 ===== */
   async function runSeat(seatId, chain, opts) {
     return callWithChain(chain, Object.assign({}, opts, {
+      seatId: seatId,
       maxTokens: opts.maxTokens || 1700,
       temperature: opts.temperature != null ? opts.temperature : 0.55
     }));
   }
 
+  // 质询借用仲裁那条链，但限时：它接不通时不能拖住仲裁
+  async function runChallenge(judgeChain, opts) {
+    var chain = judgeChain.map(function (r) {
+      return Object.assign({}, r, { timeoutMs: 20000, maxMs: 40000, firstByteMs: 12000, maxTokens: 900, temperature: 0.4 });
+    });
+    return callWithChain(chain, Object.assign({}, opts, { seatId: 'critic', budgetMs: 30000 }));
+  }
+
   async function runJudge(chain, opts) {
     return callWithChain(chain, Object.assign({}, opts, {
+      seatId: 'judge',
       maxTokens: opts.maxTokens || 2200,
       temperature: opts.temperature != null ? opts.temperature : 0.3
     }));
@@ -674,11 +773,14 @@
   /* ===== 裁决解析（宽容一点：模型格式有小偏差也能读） ===== */
   function detectKind(conclusion) {
     var c = String(conclusion || '');
-    if (/❗|❌/.test(c)) return /❗/.test(c) ? 'unknown' : 'bad';
+    if (/❗/.test(c)) return 'unknown';
+    if (/❌/.test(c)) return 'bad';
+    if (/⚠/.test(c)) return 'warn';
+    if (/✔|✅/.test(c)) return 'ok';
     if (/难以验证|无法验证|信息不够|信息不足/.test(c)) return 'unknown';
     if (/有明显问题|先别做|不可信|不靠谱|有错|分歧很大/.test(c)) return 'bad';
-    if (/⚠|存疑|小心|部分|要核实/.test(c)) return 'warn';
-    if (/✔|可信|可以这么做/.test(c)) return 'ok';
+    if (/存疑|小心|部分|要核实/.test(c)) return 'warn';
+    if (/可信|可以这么做/.test(c)) return 'ok';
     return 'plain';
   }
 
@@ -761,29 +863,29 @@
     }
 
     out.parsed = !!(out.conclusion || out.oneLine || out.sections.length);
-    out.kind = detectKind(out.conclusion + ' ' + out.oneLine + ' ' + (out.sections.find(function (s) { return s.key === 'consensus'; }) ? '' : ''));
+    // 一句话里常出现「不靠谱」「小心」这类词，有【结论】时只看结论
+    out.kind = detectKind(out.conclusion || out.oneLine);
     return out;
   }
 
-  /* ===== 线路体检（模型设置里用） ===== */
-  async function testSeat(seatId, customRoutes) {
-    var chains = buildChains(customRoutes);
-    var chain = chains[seatId] || [];
-    for (var i = 0; i < Math.min(chain.length, 3); i++) {
+  /* ===== 线路体检（模型设置里用）：本席自己的线路逐条试，不碰借用的 ===== */
+  async function testSeat(seatId, customRoutes, onResult) {
+    var chain = (buildChains(customRoutes)[seatId] || []).filter(function (r) { return !r.borrowed; });
+    var results = [];
+    for (var i = 0; i < chain.length; i++) {
       var route = chain[i];
-      var testOpts = {
+      var out = await attempt(route, {
         system: '你是线路测试助手。',
         user: '只回复两个字：正常',
-        maxTokens: 24,
+        maxTokens: 200,
         temperature: 0,
-        timeoutMs: 25000
-      };
-      var out = route.puter ? await attemptPuterRoute(route, testOpts) : await attemptRoute(route, testOpts);
-      if (out.ok) {
-        return { ok: true, label: route.label || out.usedModel || route.model, routeLabel: route.providerLabel || '', ms: out.ms, model: out.usedModel || route.model || '' };
-      }
+        timeoutMs: 20000
+      });
+      var item = { label: route.label || route.model, where: route.providerLabel || '', ok: out.ok, ms: out.ms, error: out.error || '' };
+      results.push(item);
+      if (onResult) onResult(results);
     }
-    return { ok: false, label: '', error: '前 3 条线路都没接通' };
+    return { ok: results.some(function (r) { return r.ok; }), results: results };
   }
 
   window.RT_ENGINE = {
@@ -797,7 +899,10 @@
     puterSignOut: puterSignOut,
     getPuterStatus: getPuterStatus,
     buildChains: buildChains,
+    createClaims: createClaims,
+    modelKey: modelKey,
     runSeat: runSeat,
+    runChallenge: runChallenge,
     runJudge: runJudge,
     parseVerdict: parseVerdict,
     testSeat: testSeat,
