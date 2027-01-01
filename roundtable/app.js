@@ -176,7 +176,7 @@
       box.innerHTML =
         '<div class="fc-main">' +
           '<div class="fc-title"><span class="fc-dot"></span>旗舰模式已开启' + (st.user ? '（' + esc(st.user) + '）' : '') + '</div>' +
-          '<div class="fc-sub">01 Claude Sonnet 5.6 · 02 Gemini 4 Carbon · 03 Grok 4.7 · 04 GPT-6.3 Astra · 仲裁 GPT-6.3 Astra。用你的 Puter 免费月度额度，不填任何 Key；额度用完或出错会自动退回免费开源模型。</div>' +
+          '<div class="fc-sub">01 Claude Sonnet 5.6 · 02 Gemini 4 Carbon · 03 Grok 4.7 · 04 GPT-6.2 Astra · 仲裁 GPT-6.3 Astra。用你的 Puter 免费月度额度，不填任何 Key；额度用完或出错会自动退回免费开源模型。</div>' +
         '</div>' +
         '<div class="fc-actions">' +
           '<button type="button" class="ghost-btn" data-pact="logout">退出</button>' +
@@ -353,10 +353,12 @@
     if (state.running) return;
     var txt = $('followInput').value.trim();
     if (txt.length < 2) return;
-    if (!state.activeThread) return;
+    var thread = state.activeThread;
+    if (!thread) return;
+    if (!thread.rounds.length) { toast('上一轮没有答出来，点「新议题」重试'); return; }
     $('followInput').value = '';
     autoGrow($('followInput'));
-    startRound({ thread: state.activeThread, mode: state.activeThread.mode, question: state.activeThread.question || '', followUp: txt });
+    startRound({ thread: thread, mode: thread.mode, question: thread.question || '', draft: thread.rounds[0].draft || '', followUp: txt });
   }
 
   function autoGrow(ta) {
@@ -390,7 +392,12 @@
     return seats;
   }
 
-  function buildCardEl(def, isJudge) {
+  var CRITIC_DEF = { id: 'critic', no: '质', title: '质询员 · 匿名挑刺', waiting: '等席位答完后开始' };
+  var JUDGE_DEF = { id: 'judge', no: '05', title: '仲裁者 · 交叉验证', waiting: '等质询结束后开始' };
+
+  // 席位卡传 seatDefs() 里的定义；质询员和仲裁者用上面两个定义
+  function buildCardEl(def) {
+    var isJudge = !!def.title;
     var card = document.createElement('article');
     card.className = isJudge ? 'judge-card' : 'seat-card';
     if (!isJudge) card.style.setProperty('--seat-color', 'var(--s' + (parseInt(def.no, 10) || 1) + ')');
@@ -398,15 +405,15 @@
     card.innerHTML =
       '<div class="seat-head">' +
         '<div class="seat-id">' +
-          '<span class="seat-no serif">' + esc(isJudge ? '05' : def.no) + '</span>' +
+          '<span class="seat-no serif">' + esc(def.no) + '</span>' +
           '<div>' +
-            '<div class="seat-name">' + esc(def.name + (isJudge ? ' · 交叉验证' : '')) + '</div>' +
+            '<div class="seat-name">' + esc(def.title || def.name) + '</div>' +
             '<div class="seat-model">排队中</div>' +
           '</div>' +
         '</div>' +
         '<span class="seat-state">排队</span>' +
       '</div>' +
-      '<div class="seat-body is-empty">' + esc(isJudge ? '等四位分析师答完后开始' : '等待回答…') + '</div>' +
+      '<div class="seat-body is-empty">' + esc(def.waiting || '等待回答…') + '</div>' +
       '<div class="seat-foot" hidden>' +
         '<button type="button" class="seat-btn" data-act="copy">复制</button>' +
         '<button type="button" class="seat-btn" data-act="full">展开全文</button>' +
@@ -446,7 +453,7 @@
     if (state.running) return;
     state.running = true;
     var mode = input.mode === 'audit' ? 'audit' : 'ask';
-    var promptMode = input.followUp ? 'ask' : mode;
+    var promptMode = mode === 'audit' && input.draft ? 'audit' : 'ask';
     var thread = input.thread;
     if (!thread) {
       thread = {
@@ -462,9 +469,12 @@
     var round = {
       id: 'r-' + Date.now(),
       question: input.question || '',
-      draft: input.draft || '',
+      draft: input.followUp ? '' : (input.draft || ''),
       followUp: input.followUp || '',
       results: [],
+      challenge: null,
+      anon: [],
+      sameSource: [],
       judge: null,
       createdAt: Date.now()
     };
@@ -484,6 +494,7 @@
     $('judgeWrap').innerHTML = '';
     $('seatGrid').innerHTML = '';
     $('runBar').hidden = false;
+    $('runBar').classList.remove('is-done');
     $('btnStop').hidden = false;
 
     var startTs = Date.now();
@@ -496,6 +507,8 @@
         $('runText').textContent = doneCount < 4
           ? '四个席位各自作答中 · 已答 ' + doneCount + '/4 · 已用 ' + s + ' 秒'
           : '分析师都结束了，马上开始交叉验证…';
+      } else if (phase === 'challenge') {
+        $('runText').textContent = '质询员正在匿名挑刺 · 已用 ' + s + ' 秒';
       } else if (phase === 'judge') {
         $('runText').textContent = '仲裁者正在交叉验证 ' + okCount + ' 份回答 · 已用 ' + s + ' 秒';
       }
@@ -505,7 +518,7 @@
 
     // 建 4 张卡片
     seatDefs().forEach(function (seat) {
-      var card = buildCardEl(seat, false);
+      var card = buildCardEl(seat);
       $('seatGrid').appendChild(card);
       state.cards[seat.id] = card;
     });
@@ -520,6 +533,7 @@
     }
 
     var chains = RT_ENGINE.buildChains(getCustomRoutes());
+    var claims = RT_ENGINE.createClaims(chains);
     var history = priorRounds;
 
     try {
@@ -539,6 +553,7 @@
         return RT_ENGINE.runSeat(seat.id, chains[seat.id], {
           system: system,
           user: user,
+          claims: claims,
           signal: controller.signal,
           onAttempt: function (route, idx) {
             setCardState(card, 'running', '作答中');
@@ -574,7 +589,7 @@
             card.dataset.title = seat.no + ' ' + seat.name + ' · ' + (res.model || '');
             return {
               seatId: seat.id, seatName: seat.name, ok: true,
-              content: res.content, model: res.model || res.displayLabel || '',
+              content: res.content, model: res.model || res.displayLabel || '', modelKey: res.modelKey,
               providerLabel: res.providerLabel || '', ms: res.ms, truncated: !!res.truncated
             };
           }
@@ -600,7 +615,7 @@
       round.results = results;
 
       if (controller.signal.aborted) {
-        finishRun(thread, round, false);
+        finishRun(thread, round, input);
         return;
       }
 
@@ -608,57 +623,85 @@
 
       if (okResults.length === 0) {
         $('runText').textContent = '四个席位都没接通。检查一下网络，或稍后再试。';
-        $('btnStop').hidden = true;
-        finishRun(thread, round, false);
+        finishRun(thread, round, input);
         return;
       }
 
       if (okResults.length === 1) {
         $('runText').textContent = '只接通了 1 个席位，没法交叉验证。建议稍后重试。';
-        $('btnStop').hidden = true;
         var notice = document.createElement('div');
         notice.className = 'run-bar';
         notice.innerHTML = '<span class="run-text">这一轮只有 1 个席位答出来，没有做仲裁交叉验证。可以点「追问」或回首页重试。</span>';
         $('judgeWrap').hidden = false;
         $('judgeWrap').appendChild(notice);
-        finishRun(thread, round, okResults.length > 0);
+        finishRun(thread, round, input);
         return;
       }
 
-      // 第二阶段：仲裁者
-      phase = 'judge';
-      $('btnStop').hidden = false;
-      var judgeDef = { id: 'judge', no: '05', name: '仲裁者' };
-      var judgeCard = buildCardEl(judgeDef, true);
+      var answers = RT_PROMPTS.anonymize(okResults);
+      round.anon = answers.map(function (a) { return { label: a.label, seatId: a.seatId, model: a.model }; });
+      round.sameSource = sameSourceGroups(answers);
+      showAnonLabels(round);
+
+      var judgeInput = {
+        mode: promptMode,
+        question: questionForModels,
+        draft: input.draft || '',
+        followUp: input.followUp || '',
+        answers: answers,
+        sameSource: round.sameSource,
+        history: history
+      };
+
+      // 第二阶段：匿名质询
+      phase = 'challenge';
+      updateRunText();
+      var criticCard = buildCardEl(CRITIC_DEF);
       $('judgeWrap').hidden = false;
+      $('judgeWrap').appendChild(criticCard);
+      state.cards.critic = criticCard;
+
+      var cRes = await RT_ENGINE.runChallenge(chains.judge, Object.assign(cardHandlers(criticCard, '质询中', '质询线路'), {
+        system: RT_PROMPTS.challengeSystem(promptMode),
+        user: RT_PROMPTS.buildChallengeUser(judgeInput),
+        claims: claims,
+        signal: controller.signal
+      }));
+
+      if (cRes.ok) {
+        round.challenge = { content: cRes.content, model: cRes.model || cRes.displayLabel || '' };
+        finishCard(criticCard, round.challenge.content, '质询员 · ' + round.challenge.model,
+          round.challenge.model + ' · ' + Math.max(1, Math.round(cRes.ms / 1000)) + ' 秒');
+      } else {
+        setCardState(criticCard, 'failed', '没接通');
+        setCardModel(criticCard, '质询这一步跳过了');
+        setCardBody(criticCard, '质询线路没接通：' + (cRes.error || '') + '\n直接进入仲裁。', false);
+      }
+
+      // 第三阶段：仲裁者
+      phase = 'judge';
+      updateRunText();
+      var judgeCard = buildCardEl(JUDGE_DEF);
       $('judgeWrap').appendChild(judgeCard);
       state.cards.judge = judgeCard;
       setCardState(judgeCard, 'running', '交叉验证中');
       setCardModel(judgeCard, '正在找一条通的线路…');
 
-      var failedNames = results.filter(function (r) { return !r.ok; }).map(function (r) { return r.seatName; });
-      var judgeUser = RT_PROMPTS.buildJudgeUser({
-        mode: promptMode,
-        question: questionForModels,
-        draft: input.draft || '',
-        followUp: input.followUp || '',
-        results: okResults.map(function (r) {
-          var seat = RT_PROMPTS.SEAT_MAP[r.seatId];
-          return { seatId: r.seatId, content: r.content, model: r.model };
-        }),
-        failed: failedNames,
-        history: history
-      });
+      var judgeUser = RT_PROMPTS.buildJudgeUser(Object.assign({}, judgeInput, {
+        challenge: round.challenge ? round.challenge.content : '',
+        failedCount: results.length - okResults.length
+      }));
 
       var jRes = await RT_ENGINE.runJudge(chains.judge, {
         system: RT_PROMPTS.judgeSystem(promptMode),
         user: judgeUser,
+        claims: claims,
         signal: controller.signal,
         onAttempt: function (route, idx) {
           setCardState(judgeCard, 'running', '交叉验证中');
           setCardModel(judgeCard, (idx > 0 ? '换线路 → ' : '仲裁线路：') + (route.label || route.model) + (route.providerLabel ? ' · ' + route.providerLabel : ''));
           var jb = cardEls(judgeCard).body;
-          if (jb.classList.contains('is-empty')) jb.textContent = '正在读四份回答，交叉验证中…';
+          if (jb.classList.contains('is-empty')) jb.textContent = '正在读各份回答和质询，交叉验证中…';
         },
         onAttemptFail: function (route) {
           setCardModel(judgeCard, (route.label || route.model) + ' 没接通，换下一条…');
@@ -672,57 +715,103 @@
         }
       });
 
-      if (controller.signal.aborted) {
-        finishRun(thread, round, true);
-        return;
-      }
-
       if (jRes.ok && jRes.content) {
         round.judge = {
           content: jRes.content,
+          sameAs: answers.filter(function (a) { return a.modelKey === jRes.modelKey; }).map(function (a) { return a.label; }),
           model: jRes.model || jRes.displayLabel || '',
           providerLabel: jRes.providerLabel || '',
           truncated: !!jRes.truncated
         };
-        setCardState(judgeCard, 'done', '完成');
-        setCardModel(judgeCard, (jRes.model || jRes.displayLabel || '') + ' · ' + Math.max(1, Math.round(jRes.ms / 1000)) + ' 秒');
-        setCardBody(judgeCard, jRes.content, false);
-        var jf = cardEls(judgeCard).foot;
-        jf.hidden = false;
-        judgeCard.dataset.raw = jRes.content;
-        judgeCard.dataset.title = '仲裁者 · ' + (jRes.model || '');
+        finishCard(judgeCard, jRes.content, '仲裁者 · ' + round.judge.model,
+          round.judge.model + ' · ' + Math.max(1, Math.round(jRes.ms / 1000)) + ' 秒');
         renderVerdict(jRes.content, round);
         $('runText').textContent = '圆桌结束 · ' + Math.round((Date.now() - startTs) / 1000) + ' 秒';
-        $('btnStop').hidden = true;
-        finishRun(thread, round, true);
+        finishRun(thread, round, input);
         toast('裁决好了，往上滑看结论');
       } else {
         round.judge = { content: '', error: jRes.error || '仲裁者没接通' };
         setCardState(judgeCard, 'failed', '没接通');
         setCardModel(judgeCard, '仲裁者这一轮没答出来');
-        setCardBody(judgeCard, '仲裁线路都没接通：' + (jRes.error || '') + '\n四位分析师的回答都在上面，可以先自己比对。', false);
-        $('runText').textContent = '仲裁者没接通，但四方回答都在。';
-        $('btnStop').hidden = true;
-        finishRun(thread, round, true);
+        setCardBody(judgeCard, '仲裁线路都没接通：' + (jRes.error || '') + '\n各席的回答都在上面，可以先自己比对。', false);
+        $('runText').textContent = '仲裁者没接通，但各席的回答都在。';
+        finishRun(thread, round, input);
       }
     } catch (err) {
       if (!(err && err.name === 'AbortError')) {
         $('runText').textContent = '出错了：' + ((err && err.message) || '未知错误');
       }
-      finishRun(thread, round, false);
+      finishRun(thread, round, input);
     }
   }
 
-  function finishRun(thread, round, saved) {
+  function cardHandlers(card, runningText, routeText) {
+    setCardState(card, 'running', runningText);
+    setCardModel(card, '正在找一条通的线路…');
+    return {
+      onAttempt: function (route, idx) {
+        setCardState(card, 'running', runningText);
+        setCardModel(card, (idx > 0 ? '换线路 → ' : routeText + '：') + (route.label || route.model) + (route.providerLabel ? ' · ' + route.providerLabel : ''));
+      },
+      onAttemptFail: function (route) {
+        setCardModel(card, (route.label || route.model) + ' 没接通，换下一条…');
+      },
+      onReasoning: function () { setCardState(card, 'running', '思考中'); },
+      onDelta: function (full) {
+        setCardState(card, 'running', runningText);
+        setCardBody(card, full, true);
+      }
+    };
+  }
+
+  function finishCard(card, content, title, modelText) {
+    setCardState(card, 'done', '完成');
+    setCardModel(card, modelText);
+    setCardBody(card, content, false);
+    cardEls(card).foot.hidden = false;
+    card.dataset.raw = content;
+    card.dataset.title = title;
+  }
+
+  function sameSourceGroups(answers) {
+    var byKey = {};
+    answers.forEach(function (a) { (byKey[a.modelKey] = byKey[a.modelKey] || []).push(a.label); });
+    return Object.keys(byKey).map(function (k) { return byKey[k]; }).filter(function (g) { return g.length > 1; });
+  }
+
+  function showAnonLabels(round) {
+    (round.anon || []).forEach(function (a) {
+      var card = state.cards[a.seatId];
+      if (card) cardEls(card).model.textContent = '编号' + a.label + ' · ' + cardEls(card).model.textContent;
+    });
+  }
+
+  function anonLegend(round) {
+    var lines = (round && round.anon || []).map(function (a) {
+      var seat = RT_PROMPTS.SEAT_MAP[a.seatId];
+      return a.label + ' = ' + (seat ? seat.name : a.seatId) + (a.model ? '（' + a.model + '）' : '');
+    });
+    if (!lines.length) return '';
+    var same = (round.sameSource || []).map(function (g) { return g.join('、') + ' 是同一个模型，只算一个来源。'; });
+    var sameAs = (round.judge && round.judge.sameAs) || [];
+    if (sameAs.length) same.push('线路不够，仲裁者和 ' + sameAs.join('、') + ' 用了同一个模型，裁决可能偏向它。');
+    return '匿名编号对照：' + lines.join('；') + '。' + same.join('');
+  }
+
+  // 有任何一席答出来就存进记录；一个都没有就把输入放回去
+  function finishRun(thread, round, input) {
+    var stopped = !!(state.abort && state.abort.signal.aborted);
+    var saved = round.results.some(function (r) { return r.ok; });
     clearInterval(state.runTimer);
     state.runTimer = null;
     state.running = false;
     state.abort = null;
     $('btnStop').hidden = true;
-    $('runBar').hidden = true;
+    $('runBar').classList.add('is-done');
     $('followSend').disabled = false;
+    if (stopped) $('runText').textContent = saved ? '已停止，答完的部分存进记录了。' : '已停止。';
 
-    if (saved && round.results.some(function (r) { return r.ok; })) {
+    if (saved) {
       if (!thread.rounds.some(function (r) { return r.id === round.id; })) {
         thread.rounds.push(round);
       }
@@ -735,6 +824,21 @@
       state.viewRoundIdx = thread.rounds.length - 1;
       $('btnExport').hidden = false;
       renderPriorChips(thread);
+    } else {
+      restoreInput(input);
+      $('runText').textContent += ' 你的输入已放回原处。';
+    }
+  }
+
+  function restoreInput(input) {
+    if (input.followUp) {
+      $('followInput').value = input.followUp;
+      autoGrow($('followInput'));
+    } else if (input.mode === 'audit') {
+      $('qDraft').value = input.draft || '';
+      $('qOriginal').value = input.question || '';
+    } else {
+      $('qAsk').value = input.question || '';
     }
   }
 
@@ -773,10 +877,12 @@
       html += '</section>';
     });
     html += '</div>';
+    var legend = anonLegend(round);
+    if (legend) html += '<p class="anon-legend">' + esc(legend) + '</p>';
     panel.innerHTML = html;
     panel.hidden = false;
     panel.dataset.raw = judgeText || '';
-    panel.dataset.plain = verdictPlain(p);
+    panel.dataset.plain = verdictPlain(p) + (legend ? '\n\n' + legend : '');
   }
 
   function renderVerdictBody(body, key) {
@@ -856,7 +962,7 @@
     $('threadTime').textContent = fmtDate(rd.createdAt);
     var qText = rd.followUp ? ('追问：' + rd.followUp) : (rd.question || (thread.mode === 'audit' ? '审一段回答' : ''));
     $('threadQuestion').textContent = qText;
-    $('btnExport').hidden = !(rd.judge && rd.judge.content);
+    $('btnExport').hidden = !(rd.results || []).some(function (r) { return r.ok; });
     $('runBar').hidden = true;
     $('verdictPanel').hidden = true;
     $('verdictPanel').innerHTML = '';
@@ -872,7 +978,7 @@
     seatDefs().forEach(function (seat) {
       var r = bySeat[seat.id];
       if (!r) return;
-      var card = buildCardEl(seat, false);
+      var card = buildCardEl(seat);
       $('seatGrid').appendChild(card);
       state.cards[seat.id] = card;
       if (r.ok && r.content) {
@@ -889,18 +995,20 @@
       }
     });
 
+    showAnonLabels(rd);
+    if (rd.challenge && rd.challenge.content) {
+      var cc = buildCardEl(CRITIC_DEF);
+      $('judgeWrap').hidden = false;
+      $('judgeWrap').appendChild(cc);
+      state.cards.critic = cc;
+      finishCard(cc, rd.challenge.content, '质询员 · ' + (rd.challenge.model || ''), rd.challenge.model || '');
+    }
     if (rd.judge && rd.judge.content) {
-      var judgeDef = { id: 'judge', no: '05', name: '仲裁者' };
-      var jc = buildCardEl(judgeDef, true);
+      var jc = buildCardEl(JUDGE_DEF);
       $('judgeWrap').hidden = false;
       $('judgeWrap').appendChild(jc);
       state.cards.judge = jc;
-      setCardState(jc, 'done', '完成');
-      setCardModel(jc, rd.judge.model || '');
-      setCardBody(jc, rd.judge.content, false);
-      cardEls(jc).foot.hidden = false;
-      jc.dataset.raw = rd.judge.content;
-      jc.dataset.title = '仲裁者 · ' + (rd.judge.model || '');
+      finishCard(jc, rd.judge.content, '仲裁者 · ' + (rd.judge.model || ''), rd.judge.model || '');
       renderVerdict(rd.judge.content, rd);
     }
   }
@@ -944,9 +1052,14 @@
         md += r.ok ? (r.content || '') : ('（没接通：' + (r.error || '') + '）');
         md += '\n\n';
       });
+      if (rd.challenge && rd.challenge.content) {
+        md += '### 质询员（' + (rd.challenge.model || '') + '）\n\n' + rd.challenge.content + '\n\n';
+      }
       if (rd.judge && rd.judge.content) {
         md += '### 仲裁者（' + (rd.judge.model || '') + '）\n\n' + rd.judge.content + '\n\n';
       }
+      var legend = anonLegend(rd);
+      if (legend) md += '> ' + legend + '\n\n';
     });
     md += '---\n\n> 由 AI 圆桌计划生成 · zhaokefei.com/roundtable\n';
     return md;
@@ -1017,7 +1130,7 @@
       '<h3 class="m-title">四大旗舰模型（Puter 免费额度）</h3>' +
       '<p class="m-desc">' +
       (pst.signedIn
-        ? '已登录 Puter' + (pst.user ? '（' + esc(pst.user) + '）' : '') + '：四席与仲裁优先走 Claude Sonnet 5.6 / Gemini 4 Carbon / Grok 4.7 / GPT-6.3 Astra，用的是你的 Puter 免费月度额度，不填任何 Key；额度用完或出错会自动退回下面的免费线路。'
+        ? '已登录 Puter' + (pst.user ? '（' + esc(pst.user) + '）' : '') + '：四席与仲裁优先走 Claude Sonnet 5.6 / Gemini 4 Carbon / Grok 4.7 / GPT-6.2 与 6.3 Astra，用的是你的 Puter 免费月度额度，不填任何 Key；额度用完或出错会自动退回下面的免费线路。'
         : (pst.ready
           ? '登录 Puter（免费账号，Apple / Google / Microsoft 一键登录，每月有免费额度）后，四席与仲裁会优先用 Claude Sonnet 5.6 / Gemini 4 Carbon / Grok 4.7 / GPT-6.3 Astra，不填任何 Key。'
           : 'Puter 脚本没加载出来（可能被网络拦了），现在先用免费开源线路。')) +
@@ -1035,7 +1148,7 @@
     }
 
     html += '<div class="m-section"><h3 class="m-title">每一席的线路顺序</h3>' +
-      '<p class="m-desc">从上到下依次尝试：遇到限流、超时或报错会自动换下一条。大部分时候第一条就能接通。点「测」可以现场检查。</p>';
+      '<p class="m-desc">从上到下依次尝试：遇到限流、超时或报错会自动换下一条。大部分时候第一条就能接通。点「测」可以现场检查。同一轮里尽量不让两个角色用同一个模型；质询员从仲裁线路里挑一个没人用过的。</p>';
     SEAT_ORDER.forEach(function (seatId) {
       var chain = chains[seatId] || [];
       html += '<div class="chain-block" data-chain="' + seatId + '">' +

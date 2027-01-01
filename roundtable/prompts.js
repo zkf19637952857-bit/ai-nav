@@ -157,11 +157,6 @@
     var mode = opts.mode === 'audit' ? 'audit' : 'ask';
     var historyBlock = buildHistoryContext(opts.history || [], seatId);
     if (mode === 'audit') {
-      if (!String(opts.draft || '').trim() && opts.followUp) {
-        return historyBlock +
-          '【用户的追问】\n' + opts.followUp + '\n\n' +
-          '请结合前几轮讨论（包括你之前对那份回答的审查）独立思考，按你的角色输出。';
-      }
       return historyBlock +
         '【原问题（可能为空）】\n' + (opts.question || '（用户没有提供原问题）') + '\n\n' +
         '【待审回答（来自另一个 AI，可能含错误、遗漏或编造）】\n<<<\n' + String(opts.draft || '').slice(0, 12000) + '\n>>>\n\n' +
@@ -177,18 +172,23 @@
     var verdictOptions = mode === 'audit'
       ? '四选一：✔ 这份回答可信 / ⚠ 大体可信，但有些地方存疑 / ❌ 有明显问题 / ❗ 难以验证'
       : '四选一：✔ 可信 / ⚠ 部分存疑（有些说法要核实） / ❌ 有错或分歧很大 / ❗ 信息不够';
+    var target = mode === 'audit' ? [
+      '本轮是审查模式：【结论】和【一句话】评的是【待审回答】本身对不对，不是评分析师答得好不好。分析师们一致认为它的主要说法是错的，就选 ❌；主要说法对、只是有些地方不严谨或有遗漏，选 ⚠。',
+      '分析师引用待审回答里的话是为了批评它，不代表他们赞同。'
+    ] : [];
     return [
-      '你是圆桌的仲裁者。几位分析师已经独立作答（互相没看过），你的唯一任务是把它们交叉验证，告诉用户：什么能信，什么不能信，接下来怎么办。',
+      '你是圆桌的仲裁者。几位分析师已经独立作答（互相没看过），之后可能有一位质询员对这些回答提出质疑。你的唯一任务是交叉验证，告诉用户：什么能信，什么不能信，接下来怎么办。',
+      '分析师只用匿名编号（甲、乙、丙、丁）。不要猜他们的角色和模型，只按内容本身判断，不看先后顺序。',
       '',
       '━━━━━━━━━━━━━━',
       '硬性规矩',
       '━━━━━━━━━━━━━━',
-      '1. 只能基于下面给出的分析师内容来整合；不许自己新增他们没提过的事实、数字、案例。',
-      '2. 「共识」只写至少 2 位分析师都明确提到的要点，并简单标注谁和谁。',
-      '3. 只有 1 位分析师说过的具体数字、案例、政策、结论，一律放进「只有一家这么说」并点名是谁；单方说法不能当拍板依据。',
+      '1. 只能基于下面给出的分析师内容和质询意见来整合；不许自己新增他们没提过的事实、数字、案例。',
+      '2. 「共识」只写至少 2 个独立来源都明确提到的要点，并标注编号（如：甲、丙）。标明出自同一模型的几份，只算 1 个来源。',
+      '3. 只有 1 个来源说过的具体数字、案例、政策、结论，一律放进「只有一家这么说」并标出编号；单方说法不能当拍板依据。',
       '4. 分析师明确互相矛盾的地方放进「真正的分歧」，说明谁更有依据、为什么；说不清就说不清。',
       '5. 检查「可能漏掉的」：这几个回答共同没提到、但很重要的问题或信息缺口。',
-      '6. 如果信息不足以下结论，就选 ❗，不要硬猜。',
+      '6. 如果信息不足以下结论，就选 ❗，不要硬猜。质询意见只是质疑，不是事实，也不计入共识；你要判断每条质询成不成立，成立的写进「真正的分歧」或「最需要当心」。',
       '7. 说人话，短句，不堆术语，不说「视情况而定」「两边都有道理」这种和稀泥的话。',
       '8. 今天是 ' + todayStr() + '（北京时间）。分析师标了 ⚠️估计 或 ❓需核实 的内容，你引用时要保留意思，不能说成确定的事实。',
       '9. 整篇 600～900 字，宁可短而准；「可能漏掉的」最多 3 条；不要省略最后的「## 💬 说人话」。',
@@ -199,11 +199,11 @@
       '【结论】' + verdictOptions,
       '【一句话】不超过 40 字的结论。',
       '## 共识',
-      '- （x 位分析师都提到）要点。没有就写：没有明显的共识。',
+      '- （甲、丙都提到）要点。没有就写：没有明显的共识。',
       '## 真正的分歧',
       '- 谁和谁在什么问题上不一致，各自依据。没有就写：没有明显的分歧。',
       '## 只有一家这么说（未验证，别当依据）',
-      '- 点名是谁说的，具体内容。没有就写：没有。',
+      '- （编号）具体内容。没有就写：没有。',
       '## 可能漏掉的',
       '- 大家都没提到但重要的问题或信息缺口。',
       '## 最需要当心',
@@ -212,7 +212,7 @@
       '1. 具体可做的动作，或该去哪里核实（1–4 条）。',
       '## 💬 说人话',
       '两三句话，像跟朋友说清楚：这份结论到底什么意思、你该怎么做。'
-    ].join('\n');
+    ].concat(target.length ? ['', '━━━━━━━━━━━━━━', '评判对象', '━━━━━━━━━━━━━━'].concat(target) : []).join('\n');
   }
 
   function buildJudgeUser(opts) {
@@ -239,18 +239,78 @@
     if (opts.followUp) {
       lines.push('\n【本轮追问】\n' + opts.followUp);
     }
-    lines.push('\n【本轮参与的分析师（各自独立作答，互不可见）】');
-    (opts.results || []).forEach(function (r, i) {
-      var s = SEAT_MAP[r.seatId];
-      var name = s ? (s.no + ' ' + s.name) : ('席位 ' + (i + 1));
-      lines.push('── ' + name + '｜实际模型：' + (r.model || '未知') + ' ──');
-      lines.push(String(r.content || '').slice(0, 9000));
-      lines.push('');
+    lines.push('\n【本轮参与的分析师（各自独立作答，互不可见；编号是随机分配的）】');
+    pushAnswers(lines, opts.answers);
+    (opts.sameSource || []).forEach(function (g) {
+      lines.push('【注意】' + g.join('、') + ' 出自同一个模型，它们说法一致只算 1 个来源。');
     });
-    if (opts.failed && opts.failed.length) {
-      lines.push('【本轮没接通、没有回答的席位】' + opts.failed.join('、') + '（别替它们编观点）');
+    if (opts.failedCount) {
+      lines.push('【本轮有 ' + opts.failedCount + ' 个席位没接通】别替它们编观点。');
+    }
+    if (opts.challenge) {
+      lines.push('\n【质询意见（对上面回答的质疑，不是事实）】\n' + String(opts.challenge).slice(0, 4000));
     }
     lines.push('\n请严格按格式输出交叉验证裁决。');
+    return lines.join('\n');
+  }
+
+  var ANON_LABELS = ['甲', '乙', '丙', '丁'];
+
+  // 打乱后编号：仲裁和质询看不到席位名、模型名，也不能从顺序猜出来
+  function anonymize(results) {
+    var list = results.slice();
+    for (var i = list.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = list[i]; list[i] = list[j]; list[j] = t;
+    }
+    return list.map(function (r, i) {
+      return { label: ANON_LABELS[i], seatId: r.seatId, content: r.content, model: r.model, modelKey: r.modelKey };
+    });
+  }
+
+  function pushAnswers(lines, answers) {
+    (answers || []).forEach(function (a) {
+      lines.push('── 分析师' + a.label + ' ──');
+      lines.push(String(a.content || '').slice(0, 9000));
+      lines.push('');
+    });
+  }
+
+  function challengeSystem(mode) {
+    return [
+      '你是圆桌的质询员。下面是几份匿名回答（甲、乙、丙、丁），你的任务只有一个：挑出其中最站不住、又最影响结论的地方。不总结，不给最终结论。',
+      mode === 'audit'
+        ? '本轮这几份回答是在审查另一段【被审查的回答】。你质疑的是甲乙丙丁对它的评价（判断错了、批得没依据、漏掉了要害）。他们引用被审回答里的话是为了批评，不代表他们赞同，不要把那些话当成他们的观点。'
+        : '你质疑的是甲乙丙丁自己的观点。',
+      '今天是 ' + todayStr() + '（北京时间）。',
+      '',
+      '规矩：',
+      '1. 最多 3 条，按危害从大到小。优先挑：没依据却说得很肯定的话、几份都默认但没人论证的前提、互相打架的说法。',
+      '2. 不许编新的数字、案例、链接或条文；拿不准就写成疑问。',
+      '3. 几份说法一样不等于对，一样也可以质疑。',
+      '4. 确实没有值得质疑的地方就直说，不要硬凑。',
+      '',
+      '每条格式：',
+      '【质询 1】针对甲（可写多个编号）：他说了什么',
+      '- 为什么站不住：',
+      '- 怎么验证：',
+      '',
+      '总共不超过 400 字，说人话。'
+    ].join('\n');
+  }
+
+  function buildChallengeUser(opts) {
+    var lines = ['【用户的问题】\n' + (opts.question || '（用户没有提供原问题）')];
+    if (opts.mode === 'audit') {
+      lines.push('\n【被审查的回答（不是分析师写的）】\n<<<\n' + String(opts.draft || '').slice(0, 12000) + '\n>>>');
+    }
+    if (opts.followUp) lines.push('\n【本轮追问】\n' + opts.followUp);
+    lines.push('\n【分析师甲乙丙丁的回答（你要质询的对象）】');
+    pushAnswers(lines, opts.answers);
+    (opts.sameSource || []).forEach(function (g) {
+      lines.push('【注意】' + g.join('、') + ' 出自同一个模型。');
+    });
+    lines.push('请按格式提出质询。');
     return lines.join('\n');
   }
 
@@ -295,6 +355,9 @@
     buildSeatUser: buildSeatUser,
     judgeSystem: judgeSystem,
     buildJudgeUser: buildJudgeUser,
+    anonymize: anonymize,
+    challengeSystem: challengeSystem,
+    buildChallengeUser: buildChallengeUser,
     coreOf: coreOf,
     shortJudge: shortJudge,
     verdictBrief: verdictBrief,

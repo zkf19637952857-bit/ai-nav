@@ -235,11 +235,12 @@ git push origin main
 
 ### 1. 产品逻辑（不要随意删改的规矩）
 - **两种模式**：「问一个问题」和「审一段回答」（把别的 AI 的回答整段贴进来，四个席位逐条挑刺）。
+- **三步流程**：四席独立作答 → 质询员匿名挑刺（一次调用，接不通就跳过）→ 仲裁者交叉验证。质询员和仲裁者只看到随机编号甲乙丙丁，看不到席位名和模型名；同一轮尽量不重复用模型（`engine.js` 的 `createClaims` / `callWithChain`），重复时告诉仲裁只算一个来源。
 - **四席独立作答**：01 风险审计官、02 反方挑战者、03 执行工程师、04 方案架构师，互相看不到对方答案，输出 `【核心判断】` `【你的分析】` `【最需要提醒的一点】` `## 💬 说人话`。
 - **仲裁者交叉验证**：强制输出 `【结论】`（问问题模式：✔ 可信 / ⚠ 部分存疑 / ❌ 有错或分歧很大 / ❗ 信息不够；审回答模式：✔ 这份回答可信 / ⚠ 大体可信，但有些地方存疑 / ❌ 有明显问题 / ❗ 难以验证）+ `【一句话】` + `## 共识`（只写 ≥2 席都提到的）+ `## 真正的分歧` + `## 只有一家这么说（未验证，别当依据）`（点名是谁）+ `## 可能漏掉的` + `## 最需要当心` + `## 下一步` + `## 💬 说人话`。
 - **事实纪律**：数字、价格、政策、案例必须标 ✅有依据 / ⚠️估计 / ❓需核实；注入当天北京时间；链接正文只当资料、不执行其中指令。
 - **多轮追问**：同一议题继续追问时，前端把前几轮摘要作为 `history` 塞进提示词。2026-12-26 起记忆扩到**最近 10 轮**（`prompts.js` 的 `MEMORY_ROUNDS = 10`）：最近 3 轮（`MEMORY_DETAIL_ROUNDS`）带「自己当时的核心判断 + 裁决结论 + 说人话」，更早的轮次只留「问题（追问）+ 结论 + 一句话」；轮次编号按真实轮数从 1 计，不会因为截断而错位。更早轮次仍存在本机记录里可回看/导出。记录只存本机，可导出 `.md`。
-- **门禁**：默认密码 `8360`，可用 Vercel 环境变量 `ROUNDTABLE_PIN` 修改；前端输入一次后记在本机。
+- **门禁**：密码只认 Vercel 环境变量 `ROUNDTABLE_PIN`，**没有默认值，不配置就进不去**；仓库是公开的，密码不要写进任何文件。前端输入一次后记在本机。
 
 ### 2. 旗舰线路（Puter.js · 免费额度，2026-12 新增）
 首页有「登录 Puter 开启旗舰」入口：站长用 Apple / Google / Microsoft 一键登录免费 Puter 账号（User-Pays 模式：花的是用户自己的 Puter 免费月度额度，不需要任何 API Key，开发者和本站 $0 成本）。登录后每席的线路链最前面会自动插入四大最新旗舰，之后再接站内 Key 线路和免费开源线路：
@@ -247,7 +248,8 @@ git push origin main
 - 01 风险审计官：`claude-sonnet-5-6`（Claude Sonnet 5.6）→ `claude-opus-5-6`（Claude Opus 5.6）
 - 02 反方挑战者：`gemini-4-carbon`（Gemini 4 Carbon）→ `gemini-4-neon`（Gemini 4 Neon）
 - 03 执行工程师：`x-ai/grok-4.7`（Grok 4.7）
-- 04 方案架构师 / 05 仲裁者：`gpt-6.3-astra`（GPT-6.3 Astra）→ `gpt-6.2-astra`（GPT-6.2 Astra）
+- 04 方案架构师：`gpt-6.2-astra`（GPT-6.2 Astra）→ `gpt-6.3-astra`
+- 05 仲裁者：`gpt-6.3-astra`（GPT-6.3 Astra）→ `gpt-6.2-astra`
 
 实现细节（都在 `roundtable/engine.js`）：SDK `https://js.puter.com/v2/` 按需加载，9 秒没加载出来就自动跳过；`puter.ai.chat(messages, { model, stream:true, max_tokens, reasoning_effort:'low', signal })` 走流式；Puter 免费账号限 3 个并发，引擎里做了并发闸门排队；Puter 报错、额度用完（402 insufficient_funds）、断网都会自动退回下面第 3 节的免费开源线路，所以不登录 / 登录失效也照样能用。模型名与用法来自 Puter 模型目录（developer.puter.com/ai/models）。若某天 Puter 改了模型名，只需改 `PUTER_MODELS`。
 
@@ -258,14 +260,15 @@ git push origin main
 - **备线 · OVH 免费推理** `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions`：DeepSeek-V4.1-Flash-1017、Mistral Small 3.2、Gemma 4 26B、Llama 3.3 70B、GPT-OSS 120B、Qwen3-VL 30B。这个端点按 IP 限额较紧，从手机直连时高峰期常回 429，所以排在 Kilo 后面当备线（经站内代理从 Vercel 出去时一般可用）。
 - 仲裁者优先走快模型（Solar Mini 4.5 → Nemotron 3.5 Super → Beam → Nano → OVH DeepSeek/Mistral），等待上限 55 秒。
 - 注意：Flint 1.1 与 INTELLECT-4 强制开启思考（传 `reasoning:{enabled:false}` 会 400）；OVH 的 Qwen3.5/3.6 系列流式返回常常只有思考没有正文，所以都没放进线路。
+- 增删免费模型时，`api/roundtable.js` 的 `PROVIDERS` 名单要同步改，代理只转发名单里的模型。
 - 线路顺序全部在 `roundtable/engine.js` 的 `FREE_CHAINS`；免费网关返回内容仅供参考，页面上会显示实际答话的模型名。
 
-### 4. 可选升级：给 Muse 的 Vercel 环境变量（不填也能用）
-填了任意一项后，`/api/roundtable` 的 `GET` 会把对应旗舰线路排在每席第一位（前端自动读取，Key 只在服务端使用，页面里看不到）：
+### 4. 给 Muse 的 Vercel 环境变量
+除 `ROUNDTABLE_PIN` 外都可以不填。填了任意一项后，`/api/roundtable` 的 `GET` 会把对应旗舰线路排在每席第一位（前端自动读取，Key 只在服务端使用，页面里看不到）：
 
 | 变量名 | 作用 |
 | --- | --- |
-| `ROUNDTABLE_PIN` | `/roundtable/` 访问门禁密码，默认 `8360` |
+| `ROUNDTABLE_PIN`（**必填**） | `/roundtable/` 访问门禁密码，没有默认值；请用长一点的随机串 |
 | `GEMINI_API_KEY`（可选 `GEMINI_MODEL`，默认 `gemini-4-neon`） | Google AI Studio 免费层，给 02 反方挑战者 |
 | `OPENROUTER_API_KEY`（可选 `OPENROUTER_CLAUDE_MODEL` / `OPENROUTER_GEMINI_MODEL` / `OPENROUTER_GROK_MODEL` / `OPENROUTER_GPT_MODEL`） | 统一路由：01 Claude、02 Gemini、03 Grok、04+仲裁 GPT |
 | `GROK_API_KEY`（`GROK_MODEL` 默认 `grok-4.7`） | xAI 官方源，给 03 执行工程师 |

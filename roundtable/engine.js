@@ -76,8 +76,8 @@
       { model: 'x-ai/grok-4.7', label: 'Grok 4.7' }
     ],
     architect: [
-      { model: 'gpt-6.3-astra', label: 'GPT-6.3 Astra', reasoningEffort: 'low' },
-      { model: 'gpt-6.2-astra', label: 'GPT-6.2 Astra', reasoningEffort: 'low' }
+      { model: 'gpt-6.2-astra', label: 'GPT-6.2 Astra', reasoningEffort: 'low' },
+      { model: 'gpt-6.3-astra', label: 'GPT-6.3 Astra', reasoningEffort: 'low' }
     ],
     judge: [
       { model: 'gpt-6.3-astra', label: 'GPT-6.3 Astra', reasoningEffort: 'low', maxTokens: 2300 },
@@ -221,7 +221,7 @@
       ready: state.puterReady,
       signedIn: state.puterSignedIn,
       user: state.puterUser,
-      platforms: ['Claude Sonnet 5.6', 'Gemini 4 Carbon', 'Grok 4.7', 'GPT-6.3 Astra']
+      platforms: ['Claude Sonnet 5.6', 'Gemini 4 Carbon', 'Grok 4.7', 'GPT-6.2 / 6.3 Astra']
     };
   }
 
@@ -348,10 +348,12 @@
       var chain = [];
 
       // 1) 用户在「模型」里填的自定义线路（浏览器直连）
-      var cslot = custom[seatId] || (seatId === 'judge' ? custom.architect : null);
+      var inherited = seatId === 'judge' && !custom.judge;
+      var cslot = custom[seatId] || (inherited ? custom.architect : null);
       if (cslot && cslot.url && cslot.model) {
         chain.push({
           custom: true,
+          inherited: inherited,
           url: normalizeUrl(cslot.url),
           model: String(cslot.model).trim(),
           apiKey: String(cslot.apiKey || '').trim(),
@@ -394,8 +396,18 @@
       });
 
       // 4) 内置免费开源模型线路（兜底，永远在最后）
-      (FREE_CHAINS[seatId] || []).forEach(function (r) {
-        chain.push(Object.assign({ providerLabel: r.provider === 'ovh' ? 'OVH 免费推理' : 'Kilo 免费网关' }, r));
+      var used = {};
+      var pushFree = function (r, extra) {
+        used[modelKey(r.model)] = true;
+        chain.push(Object.assign({ providerLabel: r.provider === 'ovh' ? 'OVH 免费推理' : 'Kilo 免费网关' }, r, extra));
+      };
+      (FREE_CHAINS[seatId] || []).forEach(function (r) { pushFree(r); });
+      // 自己那几条都断了或被占了，再借别席的模型
+      var borrowed = seatId === 'judge' ? { temperature: 0.3, timeoutMs: 55000, firstByteMs: 20000 } : null;
+      ['auditor', 'challenger', 'engineer', 'architect'].forEach(function (other) {
+        (FREE_CHAINS[other] || []).forEach(function (r) {
+          if (!used[modelKey(r.model)]) pushFree(r, borrowed);
+        });
       });
       out[seatId] = chain;
     });
@@ -629,11 +641,41 @@
     }
   }
 
-  // 依次尝试一条链上的线路，直到有一条答出来
+  /* ===== 模型去重：同一轮里，席位 / 质询 / 仲裁尽量各用各的模型 ===== */
+  // 同一个模型经不同网关时写法不同（openai/gpt-6.3-astra、gpt-6-3-astra、xxx:free），归一后再比
+  function modelKey(model) {
+    return String(model || '').toLowerCase().replace(/^.*\//, '').replace(/:free$/, '').replace(/\./g, '-');
+  }
+
+  // claims: { 模型: 占用者 }。仲裁的首选如果是旗舰或专门指定的线路，先给它留着
+  function createClaims(chains) {
+    var claims = {};
+    var first = chains && chains.judge && chains.judge[0];
+    if (first && (first.puter || first.envRouteId || (first.custom && !first.inherited))) {
+      claims[modelKey(first.model)] = 'judge';
+    }
+    return claims;
+  }
+
+  // 依次尝试一条链上的线路，直到有一条答出来；别人占着的模型排到最后，实在没别的才重复用
   async function callWithChain(chain, opts) {
     var attempts = [];
-    for (var i = 0; i < chain.length; i++) {
-      var route = chain[i];
+    var claims = opts.claims || {};
+    var remaining = chain.slice();
+    var isFree = function (r) {
+      var owner = claims[modelKey(r.model)];
+      return !owner || owner === opts.seatId;
+    };
+    var startedAt = Date.now();
+    for (var i = 0; remaining.length; i++) {
+      if (opts.budgetMs && Date.now() - startedAt >= opts.budgetMs) break;
+      var idx = remaining.findIndex(isFree);
+      // 必须重复时，也先别占仲裁的模型
+      if (idx < 0) idx = remaining.findIndex(function (r) { return claims[modelKey(r.model)] !== 'judge'; });
+      var route = remaining.splice(idx < 0 ? 0 : idx, 1)[0];
+      var key = modelKey(route.model);
+      var claimedHere = !!opts.seatId && !claims[key];
+      if (claimedHere) claims[key] = opts.seatId;
       if (opts.onAttempt) opts.onAttempt(route, i);
       var out = route.puter ? await attemptPuterRoute(route, opts) : await attemptRoute(route, opts);
       if (out.ok) {
@@ -643,6 +685,7 @@
           ok: true,
           content: out.content,
           model: usedModel || route.model || route.label || '',
+          modelKey: key,
           displayLabel: route.label || usedModel || route.model || '',
           providerLabel: route.providerLabel || '',
           truncated: !!out.truncated,
@@ -650,22 +693,33 @@
           attempts: attempts
         };
       }
+      if (claimedHere) delete claims[key];
       attempts.push({ label: route.label || route.model, ok: false, ms: out.ms, error: out.error });
       if (opts.onAttemptFail) opts.onAttemptFail(route, i, out.error);
     }
     return { ok: false, error: attempts.length ? attempts[attempts.length - 1].error : '没有可用线路', attempts: attempts };
   }
 
-  /* ===== 对外：跑一席 / 跑仲裁 ===== */
+  /* ===== 对外：跑一席 / 跑质询 / 跑仲裁 ===== */
   async function runSeat(seatId, chain, opts) {
     return callWithChain(chain, Object.assign({}, opts, {
+      seatId: seatId,
       maxTokens: opts.maxTokens || 1700,
       temperature: opts.temperature != null ? opts.temperature : 0.55
     }));
   }
 
+  // 质询借用仲裁那条链，但限时：它接不通时不能拖住仲裁
+  async function runChallenge(judgeChain, opts) {
+    var chain = judgeChain.map(function (r) {
+      return Object.assign({}, r, { timeoutMs: 30000, firstByteMs: 12000, maxTokens: 900, temperature: 0.4 });
+    });
+    return callWithChain(chain, Object.assign({}, opts, { seatId: 'critic', budgetMs: 30000 }));
+  }
+
   async function runJudge(chain, opts) {
     return callWithChain(chain, Object.assign({}, opts, {
+      seatId: 'judge',
       maxTokens: opts.maxTokens || 2200,
       temperature: opts.temperature != null ? opts.temperature : 0.3
     }));
@@ -674,11 +728,14 @@
   /* ===== 裁决解析（宽容一点：模型格式有小偏差也能读） ===== */
   function detectKind(conclusion) {
     var c = String(conclusion || '');
-    if (/❗|❌/.test(c)) return /❗/.test(c) ? 'unknown' : 'bad';
+    if (/❗/.test(c)) return 'unknown';
+    if (/❌/.test(c)) return 'bad';
+    if (/⚠/.test(c)) return 'warn';
+    if (/✔|✅/.test(c)) return 'ok';
     if (/难以验证|无法验证|信息不够|信息不足/.test(c)) return 'unknown';
     if (/有明显问题|先别做|不可信|不靠谱|有错|分歧很大/.test(c)) return 'bad';
-    if (/⚠|存疑|小心|部分|要核实/.test(c)) return 'warn';
-    if (/✔|可信|可以这么做/.test(c)) return 'ok';
+    if (/存疑|小心|部分|要核实/.test(c)) return 'warn';
+    if (/可信|可以这么做/.test(c)) return 'ok';
     return 'plain';
   }
 
@@ -761,7 +818,8 @@
     }
 
     out.parsed = !!(out.conclusion || out.oneLine || out.sections.length);
-    out.kind = detectKind(out.conclusion + ' ' + out.oneLine + ' ' + (out.sections.find(function (s) { return s.key === 'consensus'; }) ? '' : ''));
+    // 一句话里常出现「不靠谱」「小心」这类词，有【结论】时只看结论
+    out.kind = detectKind(out.conclusion || out.oneLine);
     return out;
   }
 
@@ -797,7 +855,10 @@
     puterSignOut: puterSignOut,
     getPuterStatus: getPuterStatus,
     buildChains: buildChains,
+    createClaims: createClaims,
+    modelKey: modelKey,
     runSeat: runSeat,
+    runChallenge: runChallenge,
     runJudge: runJudge,
     parseVerdict: parseVerdict,
     testSeat: testSeat,

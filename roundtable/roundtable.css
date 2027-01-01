@@ -413,6 +413,8 @@ button { font-family: inherit; }
   50% { opacity: 0.45; transform: scale(0.8); }
 }
 .run-text { flex: 1; min-width: 0; }
+.run-bar.is-done .run-dot { display: none; }
+.anon-legend { margin: 14px 0 0; font-size: 0.78rem; line-height: 1.6; color: var(--ink); opacity: 0.65; }
 
 .prior-wrap {
   display: flex;

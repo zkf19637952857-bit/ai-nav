@@ -11,7 +11,9 @@
 
 const crypto = require('crypto');
 
-const ACCESS_PIN = String(process.env.ROUNDTABLE_PIN || '8360').trim();
+// 仓库是公开的，密码只能来自环境变量；没配置时一律拒绝
+const ACCESS_PIN = String(process.env.ROUNDTABLE_PIN || '').trim();
+const NO_PIN_ERROR = '服务端还没设置访问密码（Vercel 环境变量 ROUNDTABLE_PIN）';
 
 const OVH_URL = 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions';
 const KILO_URL = 'https://api.kilo.ai/api/gateway/chat/completions';
@@ -24,18 +26,34 @@ const LLM7_URL = 'https://api.llm7.io/v1/chat/completions';
 const ANYROUTER_URL = 'https://anyrouter.top/v1/chat/completions';
 const AGENTROUTER_URL = 'https://agentrouter.org/v1/chat/completions';
 
+// provider 通道只服务页面内置的免费线路，模型名单需与 engine.js 的 FREE_CHAINS 保持一致；
+// 带 Key 的旗舰线路只能走 envRouteId，调用方不能指定模型
 const PROVIDERS = {
-  ovh: { url: OVH_URL },
-  kilo: { url: KILO_URL, keyEnv: 'KILO_API_KEY', optionalKey: true },
-  gemini: { url: GEMINI_URL, keyEnv: 'GEMINI_API_KEY' },
-  openrouter: { url: OPENROUTER_URL, keyEnv: 'OPENROUTER_API_KEY' },
-  grok: { url: GROK_URL, keyEnv: 'GROK_API_KEY' },
-  pollinations: { url: POLLI_URL, keyEnv: 'POLLINATIONS_API_KEY', optionalKey: true },
-  coarena: { url: COARENA_URL, keyEnv: 'COARENA_API_KEY' },
-  llm7: { url: LLM7_URL, keyEnv: 'LLM7_API_KEY' },
-  anyrouter: { url: ANYROUTER_URL, keyEnv: 'ANYROUTER_API_KEY' },
-  agentrouter: { url: AGENTROUTER_URL, keyEnv: 'AGENTROUTER_API_KEY' }
+  kilo: {
+    url: KILO_URL,
+    keyEnv: 'KILO_API_KEY',
+    models: [
+      'nvidia/nemotron-3.5-super-vl:free',
+      'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
+      'reflection/beam-contributor',
+      'upstage/solar-mini-4-5-free'
+    ]
+  },
+  ovh: {
+    url: OVH_URL,
+    models: [
+      'DeepSeek-V4.1-Flash-1017',
+      'Mistral-Small-3.2-24B-Instruct-2506',
+      'Meta-Llama-3_3-70B-Instruct',
+      'gemma-4-26b-a4b',
+      'gpt-oss-120b',
+      'qwen3-vl-30b-a3b'
+    ]
+  }
 };
+
+const MAX_OUTPUT_TOKENS = 2400;
+const MAX_INPUT_CHARS = 120000;
 
 // 允许用户自定义线路代理到的 OpenAI 兼容域名（防止变成开放代理）
 const ALLOWED_CUSTOM_HOSTS = [
@@ -293,14 +311,13 @@ async function handleChat(req, res, body) {
     }
     if (!target) return sendJson(res, 400, { ok: false, error: '未知的站内线路：' + body.envRouteId });
   } else if (body.provider) {
-    const p = PROVIDERS[String(body.provider)];
-    if (!p) return sendJson(res, 400, { ok: false, error: '未知的免费网关' });
-    let key = '';
-    if (p.keyEnv) {
-      key = String(env[p.keyEnv] || '').trim();
-      if (!key && !p.optionalKey) return sendJson(res, 400, { ok: false, code: 'NO_KEY', error: p.keyEnv + ' 未配置' });
+    const name = String(body.provider);
+    const p = Object.prototype.hasOwnProperty.call(PROVIDERS, name) ? PROVIDERS[name] : null;
+    if (!p || !p.models.includes(body.model)) {
+      return sendJson(res, 403, { ok: false, error: '这个模型不在免费线路名单里' });
     }
-    target = { url: p.url, key, model: String(body.model || ''), label: body.model || '' };
+    const key = p.keyEnv ? String(env[p.keyEnv] || '').trim() : '';
+    target = { url: p.url, key, model: body.model, label: body.model };
   } else if (body.url) {
     const safe = safeCustomUrl(body.url);
     if (!safe) return sendJson(res, 403, { ok: false, error: '这个自定义地址不在允许列表里' });
@@ -309,19 +326,17 @@ async function handleChat(req, res, body) {
 
   if (!target || !target.model) return sendJson(res, 400, { ok: false, error: '缺少模型名或线路' });
   if (!Array.isArray(body.messages) || !body.messages.length) return sendJson(res, 400, { ok: false, error: '缺少 messages' });
+  if (JSON.stringify(body.messages).length > MAX_INPUT_CHARS) return sendJson(res, 413, { ok: false, error: '内容太长了' });
 
   const payload = {
     model: target.model,
     messages: body.messages.slice(0, 6),
     stream: body.stream !== false,
     temperature: typeof body.temperature === 'number' ? body.temperature : 0.5,
-    max_tokens: Math.min(Math.max(Number(body.max_tokens) || 1800, 16), 8000)
+    max_tokens: Math.min(Math.max(Number(body.max_tokens) || 1800, 16), MAX_OUTPUT_TOKENS)
   };
-  if (body.extraBody && typeof body.extraBody === 'object') {
-    Object.keys(body.extraBody).forEach((k) => {
-      if (['model', 'messages', 'stream', 'max_tokens', 'temperature'].includes(k)) return;
-      payload[k] = body.extraBody[k];
-    });
+  if (body.extraBody && typeof body.extraBody === 'object' && body.extraBody.reasoning) {
+    payload.reasoning = body.extraBody.reasoning;
   }
 
   const headers = {
@@ -387,7 +402,7 @@ module.exports = async function handler(req, res) {
     const routes = buildEnvRoutes();
     sendJson(res, 200, {
       ok: true,
-      pinRequired: Boolean(ACCESS_PIN),
+      pinRequired: true,
       configured: configuredFlags(),
       envRoutes: publicEnvRoutes(routes)
     });
@@ -410,6 +425,11 @@ module.exports = async function handler(req, res) {
   const action = String(body.action || '');
   const headerPin = req.headers['x-roundtable-pin'] || body.pin || '';
 
+  if (!ACCESS_PIN) {
+    sendJson(res, 503, { ok: false, code: 'NO_PIN', error: NO_PIN_ERROR });
+    return;
+  }
+
   if (action === 'auth') {
     if (!timingSafeMatch(headerPin, ACCESS_PIN)) {
       sendJson(res, 401, { ok: false, code: 'INVALID_PIN', error: '访问密码不正确' });
@@ -424,7 +444,7 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  // 其余动作都需要门禁码（默认 8360，可在 Vercel 环境变量 ROUNDTABLE_PIN 修改）
+  // 其余动作都需要门禁码
   if (!timingSafeMatch(headerPin, ACCESS_PIN)) {
     sendJson(res, 401, { ok: false, code: 'INVALID_PIN', error: '请先输入访问密码' });
     return;
