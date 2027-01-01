@@ -27,11 +27,11 @@
   // 每一席：几条来自不同模型家族的内置免费线路（遇到 429 / 超时 / 报错自动切下一条）
   var FREE_CHAINS = {
     auditor: [
-      F('ovh', 'Qwen3.5-397B-A17B', 'Qwen3.5 397B'),
       F('kilo', 'nvidia/nemotron-3.5-super-vl:free', 'Nemotron 3.5 Super', { extraBody: NO_THINK }),
       F('ovh', 'DeepSeek-V4.1-Flash-1017', 'DeepSeek V4.1 Flash'),
       F('kilo', 'nvidia/nemotron-3.5-lightning:free', 'Nemotron 3.5 Lightning', { extraBody: NO_THINK }),
-      F('ovh', 'Mistral-Small-3.2-24B-Instruct-2506', 'Mistral Small 3.2')
+      F('ovh', 'Mistral-Small-3.2-24B-Instruct-2506', 'Mistral Small 3.2'),
+      F('ovh', 'Qwen3.5-397B-A17B', 'Qwen3.5 397B')
     ],
     challenger: [
       F('ovh', 'Qwen3.8-27B', 'Qwen3.8 27B'),
