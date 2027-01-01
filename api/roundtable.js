@@ -50,13 +50,17 @@ const PROVIDERS = {
       'Meta-Llama-3_3-70B-Instruct',
       'gemma-4-26b-a4b',
       'gpt-oss-120b',
-      'qwen3-vl-30b-a3b'
+      'qwen3-vl-30b-a3b',
+      'Qwen3.8-27B',
+      'Qwen3.5-397B-A17B'
     ]
   }
 };
 
 const MAX_OUTPUT_TOKENS = 2400;
 const MAX_INPUT_CHARS = 120000;
+const THINKING_HEADROOM = 2000;
+const MAX_FLAGSHIP_TOKENS = 4400;
 
 function timingSafeMatch(a, b) {
   const sa = Buffer.from(String(a || '').trim(), 'utf8');
@@ -88,14 +92,23 @@ function buildEnvRoutes() {
       url: normalizeChatUrl(r.url),
       key: String(r.key || '').trim(),
       model: String(r.model || '').trim(),
-      label: r.label || r.model || '旗舰线路'
+      label: r.label || r.model || '旗舰线路',
+      flagship: Boolean(r.flagship)
     });
+  };
+
+  // 默认阵容：免费额度内能用的最新模型，每席一个家族，仲裁单独用一个
+  const polli = (seat, model, label) => {
+    if (!e.POLLINATIONS_API_KEY) return;
+    push(seat, { url: POLLI_URL, key: e.POLLINATIONS_API_KEY, model, label: label + ' · Pollinations', flagship: true });
   };
 
   // 01 风险审计官（原 Claude 席位）
   if (e.CLAUDE_PRIMARY_URL && e.CLAUDE_PRIMARY_KEY) {
     push('auditor', { url: e.CLAUDE_PRIMARY_URL, key: e.CLAUDE_PRIMARY_KEY, model: e.CLAUDE_PRIMARY_MODEL || 'claude-sonnet-5.6', label: e.CLAUDE_PRIMARY_MODEL || 'Claude Sonnet 5.6' });
   }
+  polli('auditor', 'moonshotai/kimi-k3.1-pro', 'Kimi K3.1 Pro');
+  polli('auditor', 'mistralai/mistral-large-4', 'Mistral Large 4');
   if (e.ANYROUTER_API_KEY) {
     push('auditor', { url: ANYROUTER_URL, key: e.ANYROUTER_API_KEY, model: e.ANYROUTER_CLAUDE_MODEL || 'claude-sonnet-4-6', label: 'Claude Sonnet · AnyRouter' });
   }
@@ -114,8 +127,12 @@ function buildEnvRoutes() {
     push('challenger', { url: e.GEMINI_PRIMARY_URL, key: e.GEMINI_PRIMARY_KEY, model: e.GEMINI_PRIMARY_MODEL || 'gemini-4-neon', label: e.GEMINI_PRIMARY_MODEL || 'Gemini 4 Neon' });
   }
   if (e.GEMINI_API_KEY) {
-    push('challenger', { url: GEMINI_URL, key: e.GEMINI_API_KEY, model: e.GEMINI_MODEL || 'gemini-4-neon', label: (e.GEMINI_MODEL || 'gemini-4-neon') + ' · Google AI Studio' });
+    // 免费层每个模型每天次数有限，且高峰会 503，所以同一个 Key 备几个模型
+    new Set([e.GEMINI_MODEL || 'gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash']).forEach((model) => {
+      push('challenger', { url: GEMINI_URL, key: e.GEMINI_API_KEY, model, label: model + ' · Google AI Studio', flagship: true });
+    });
   }
+  polli('challenger', 'deepseek/deepseek-v4.1-flash-1017', 'DeepSeek V4.1 Flash');
   if (e.LLM7_API_KEY) {
     push('challenger', { url: LLM7_URL, key: e.LLM7_API_KEY, model: e.LLM7_GEMINI_MODEL || 'gemini-4-neon', label: 'Gemini · LLM7' });
   }
@@ -130,9 +147,7 @@ function buildEnvRoutes() {
   if (e.GROK_API_KEY) {
     push('engineer', { url: GROK_URL, key: e.GROK_API_KEY, model: e.GROK_MODEL || 'grok-4.7', label: (e.GROK_MODEL || 'grok-4.7') + ' · xAI' });
   }
-  if (e.POLLINATIONS_API_KEY) {
-    push('engineer', { url: POLLI_URL, key: e.POLLINATIONS_API_KEY, model: e.POLLINATIONS_GROK_MODEL || 'x-ai/grok-4.7', label: 'Grok · Pollinations' });
-  }
+  polli('engineer', e.POLLINATIONS_GROK_MODEL || 'x-ai/grok-4.7', 'Grok 4.7');
   if (e.COARENA_API_KEY) {
     push('engineer', { url: COARENA_URL, key: e.COARENA_API_KEY, model: e.COARENA_SEAT3_MODEL || 'deepseek-v4-1-flash-1017', label: 'DeepSeek V4.1 · Coarena' });
   }
@@ -150,7 +165,7 @@ function buildEnvRoutes() {
   }
   if (e.POLLINATIONS_API_KEY) {
     const polliGpt = e.POLLINATIONS_GPT_MODEL || 'openai/gpt-6.3-astra';
-    gptRoutes.push({ url: POLLI_URL, key: e.POLLINATIONS_API_KEY, model: polliGpt, label: polliGptLabel(polliGpt) });
+    gptRoutes.push({ url: POLLI_URL, key: e.POLLINATIONS_API_KEY, model: polliGpt, label: polliGptLabel(polliGpt), flagship: true });
   }
   if (e.AGENTROUTER_API_KEY) {
     gptRoutes.push({ url: AGENTROUTER_URL, key: e.AGENTROUTER_API_KEY, model: e.AGENTROUTER_GPT_MODEL || 'gpt-5.6-sol', label: 'GPT-5.6 Sol · AgentRouter' });
@@ -162,7 +177,10 @@ function buildEnvRoutes() {
     gptRoutes.push({ url: LLM7_URL, key: e.LLM7_API_KEY, model: e.LLM7_GPT_MODEL || 'gpt-6.3-astra', label: 'GPT-6.3 Astra · LLM7' });
   }
   gptRoutes.forEach((r) => push('architect', r));
+  polli('architect', 'z-ai/glm-5.3', 'GLM 5.3');
   gptRoutes.forEach((r) => push('judge', r));
+  polli('judge', 'openai/gpt-6.1-sol', 'GPT-6.1 Sol');
+  polli('judge', 'deepseek/deepseek-v4.1-flash-1017', 'DeepSeek V4.1 Flash');
 
   return routes;
 }
@@ -334,6 +352,11 @@ async function handleChat(req, res, body) {
   if (body.extraBody && typeof body.extraBody === 'object' && body.extraBody.reasoning) {
     payload.reasoning = body.extraBody.reasoning;
   }
+  if (target.flagship) {
+    // 这些模型的思考过程也算在字数里，要多留余量；少想一点，出字更快
+    payload.max_tokens = Math.min(payload.max_tokens + THINKING_HEADROOM, MAX_FLAGSHIP_TOKENS);
+    payload.reasoning_effort = 'low';
+  }
 
   const headers = {
     'Content-Type': 'application/json',
@@ -345,14 +368,19 @@ async function handleChat(req, res, body) {
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 56000);
+  const send = () => fetch(target.url, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(payload),
+    signal: ctrl.signal
+  });
   let upstream;
   try {
-    upstream = await fetch(target.url, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(payload),
-      signal: ctrl.signal
-    });
+    upstream = await send();
+    if (upstream.status === 400 && payload.reasoning_effort) {
+      delete payload.reasoning_effort;
+      upstream = await send();
+    }
   } catch (e) {
     clearTimeout(timer);
     return sendJson(res, 502, { ok: false, error: '上游连接失败或超时' });

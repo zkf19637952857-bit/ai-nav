@@ -257,7 +257,7 @@ git push origin main
 每席 4 条自己的免费线路，用完了再借别席的。遇到 429 / 15 秒没开始输出 / 28 秒没有新内容会换下一条（单次最长 55 秒）；刚失败的线路会排到后面（429 冷却 2 分钟，其他 10 分钟，记在本机 `rt3-health-v1`）。「测线路」会逐条试本席自己的线路：
 
 - **主力 · Kilo 免费网关** `https://api.kilo.ai/api/gateway/chat/completions`：Solar Mini 4.5、Nemotron 3.5 Super VL、Nemotron 3.5 Lightning、Nemotron 3 Nano 等（已对能关闭思考的模型传 `reasoning:{enabled:false}`，速度快很多）。
-- **备线 · OVH 免费推理** `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions`：DeepSeek-V4.1-Flash-1017、Mistral Small 3.2、Gemma 4 26B、Llama 3.3 70B、GPT-OSS 120B、Qwen3-VL 30B。这个端点按 IP 限额较紧，从手机直连时高峰期常回 429，所以排在 Kilo 后面当备线（经站内代理从 Vercel 出去时一般可用）。
+- **备线 · OVH 免费推理** `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions`：Qwen3.5 397B、Qwen3.8 27B、DeepSeek-V4.1-Flash-1017、Mistral Small 3.2、Gemma 4 26B、Llama 3.3 70B、GPT-OSS 120B、Qwen3-VL 30B。这个端点按 IP 限额较紧，从手机直连时高峰期常回 429，所以排在 Kilo 后面当备线（经站内代理从 Vercel 出去时一般可用）。
 - 仲裁者优先走快模型（Solar Mini 4.5 → Nemotron 3.5 Super → Lightning → Nano → OVH DeepSeek/Mistral），等待上限 55 秒。
 - 没有用 Reflection Beam：它的免费条款允许用用户的输入输出改进模型。`kilo-auto/free` 会路由到 Beam，也不要用。
 - 注意：Flint 1.1 与 INTELLECT-4 强制开启思考（传 `reasoning:{enabled:false}` 会 400）；OVH 的 Qwen3.5/3.6 系列流式返回常常只有思考没有正文，所以都没放进线路。
@@ -270,11 +270,11 @@ git push origin main
 | 变量名 | 作用 |
 | --- | --- |
 | `ROUNDTABLE_PIN`（**必填**） | `/roundtable/` 访问门禁密码，没有默认值；请用长一点的随机串 |
-| `GEMINI_API_KEY`（可选 `GEMINI_MODEL`，默认 `gemini-4-neon`） | Google AI Studio 免费层，给 02 反方挑战者 |
+| `GEMINI_API_KEY`（可选 `GEMINI_MODEL`，默认 `gemini-helium`） | Google AI Studio 免费层，给 02。同一个 Key 会依次备 `gemini-4-hydrogen`、`gemini-3.8-flash`。Neon / Carbon 免费层不能用 |
 | `OPENROUTER_API_KEY`（可选 `OPENROUTER_CLAUDE_MODEL` / `OPENROUTER_GEMINI_MODEL` / `OPENROUTER_GROK_MODEL` / `OPENROUTER_GPT_MODEL`） | 第三家网关，给四席和仲裁做备胎。默认都是 `:free` 型号；要换付费型号先在 OpenRouter 设消费上限 |
 | `GROK_API_KEY`（`GROK_MODEL` 默认 `grok-4.7`） | xAI 官方源，给 03 执行工程师 |
 | `COARENA_API_KEY`（`COARENA_GPT_MODEL` 默认 `gpt-6-3-astra`） | GPT-6.3 / DeepSeek 免费层，给 04、仲裁、03 |
-| `POLLINATIONS_API_KEY`（可选 `POLLINATIONS_GROK_MODEL` 默认 `x-ai/grok-4.7`、`POLLINATIONS_GPT_MODEL` 默认 `openai/gpt-6.3-astra`） | Grok / GPT 备线，给 03 与 04+仲裁 |
+| `POLLINATIONS_API_KEY`（可选 `POLLINATIONS_GROK_MODEL` 默认 `x-ai/grok-4.7`、`POLLINATIONS_GPT_MODEL` 默认 `openai/gpt-6.3-astra`） | 免费额度内的新模型：01 Kimi K3.1 Pro（备 Mistral Large 4）、02 DeepSeek V4.1 Flash、03 Grok 4.7、04 GPT-6.3 Astra（备 GLM 5.3）、仲裁 GPT-6.3 Astra（备 GPT-6.1 Sol、DeepSeek）。这些模型会多留思考字数，并尽量用 `reasoning_effort: low` |
 | `ANYROUTER_API_KEY` / `AGENTROUTER_API_KEY` / `LLM7_API_KEY` | Claude 席位与 GPT 席位的公益站备线 |
 | `CLAUDE_PRIMARY_URL/KEY/MODEL`（同理 `GEMINI_PRIMARY_*`、`GROK_PRIMARY_*`、`GPT_PRIMARY_*`） | 任意 OpenAI 兼容站覆盖对应席位第一顺位 |
 

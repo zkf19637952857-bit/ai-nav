@@ -30,9 +30,11 @@
       F('kilo', 'nvidia/nemotron-3.5-super-vl:free', 'Nemotron 3.5 Super', { extraBody: NO_THINK }),
       F('ovh', 'DeepSeek-V4.1-Flash-1017', 'DeepSeek V4.1 Flash'),
       F('kilo', 'nvidia/nemotron-3.5-lightning:free', 'Nemotron 3.5 Lightning', { extraBody: NO_THINK }),
-      F('ovh', 'Mistral-Small-3.2-24B-Instruct-2506', 'Mistral Small 3.2')
+      F('ovh', 'Mistral-Small-3.2-24B-Instruct-2506', 'Mistral Small 3.2'),
+      F('ovh', 'Qwen3.5-397B-A17B', 'Qwen3.5 397B')
     ],
     challenger: [
+      F('ovh', 'Qwen3.8-27B', 'Qwen3.8 27B'),
       F('kilo', 'upstage/solar-mini-4-5-free', 'Solar Mini 4.5'),
       F('ovh', 'qwen3-vl-30b-a3b', 'Qwen3-VL 30B'),
       F('kilo', 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', 'Nemotron 3 Nano', { extraBody: NO_THINK }),
@@ -391,7 +393,9 @@
           model: er.model || '',
           label: er.label || er.model || '站内线路',
           providerLabel: '站内旗舰线路',
-          timeoutMs: seatId === 'judge' ? 38000 : 28000
+          // 旗舰模型常要十几到三十几秒才出第一个字
+          timeoutMs: 40000,
+          firstByteMs: 40000
         });
       });
 
@@ -757,9 +761,10 @@
   // 质询借用仲裁那条链，但限时：它接不通时不能拖住仲裁
   async function runChallenge(judgeChain, opts) {
     var chain = judgeChain.map(function (r) {
-      return Object.assign({}, r, { timeoutMs: 20000, maxMs: 40000, firstByteMs: 12000, maxTokens: 900, temperature: 0.4 });
+      var wait = r.envRouteId ? 30000 : 12000;
+      return Object.assign({}, r, { timeoutMs: Math.max(wait, 20000), maxMs: 40000, firstByteMs: wait, maxTokens: 900, temperature: 0.4 });
     });
-    return callWithChain(chain, Object.assign({}, opts, { seatId: 'critic', budgetMs: 30000 }));
+    return callWithChain(chain, Object.assign({}, opts, { seatId: 'critic', budgetMs: 45000 }));
   }
 
   async function runJudge(chain, opts) {
