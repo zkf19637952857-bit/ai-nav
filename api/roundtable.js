@@ -10,6 +10,9 @@
 // =====================================================================
 
 const crypto = require('crypto');
+const dns = require('dns');
+const https = require('https');
+const net = require('net');
 
 // 仓库是公开的，密码只能来自环境变量；没配置时一律拒绝
 const ACCESS_PIN = String(process.env.ROUNDTABLE_PIN || '').trim();
@@ -35,7 +38,7 @@ const PROVIDERS = {
     models: [
       'nvidia/nemotron-3.5-super-vl:free',
       'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
-      'reflection/beam-contributor',
+      'nvidia/nemotron-3.5-lightning:free',
       'upstage/solar-mini-4-5-free'
     ]
   },
@@ -54,30 +57,6 @@ const PROVIDERS = {
 
 const MAX_OUTPUT_TOKENS = 2400;
 const MAX_INPUT_CHARS = 120000;
-
-// 允许用户自定义线路代理到的 OpenAI 兼容域名（防止变成开放代理）
-const ALLOWED_CUSTOM_HOSTS = [
-  'api.openai.com',
-  'api.kilo.ai',
-  'oai.endpoints.kepler.ai.cloud.ovh.net',
-  'openrouter.ai',
-  'generativelanguage.googleapis.com',
-  'api.x.ai',
-  'api.groq.com',
-  'api.mistral.ai',
-  'api.deepseek.com',
-  'gen.pollinations.ai',
-  'api.llm7.io',
-  'coarena.ai',
-  'anyrouter.top',
-  'agentrouter.org',
-  'dashscope.aliyuncs.com',
-  'api.moonshot.cn',
-  'api.siliconflow.cn',
-  'api.minimax.chat',
-  'ark.cn-beijing.volces.com',
-  'api.stepfun.com'
-];
 
 function timingSafeMatch(a, b) {
   const sa = Buffer.from(String(a || '').trim(), 'utf8');
@@ -127,7 +106,7 @@ function buildEnvRoutes() {
     push('auditor', { url: LLM7_URL, key: e.LLM7_API_KEY, model: e.LLM7_CLAUDE_MODEL || 'claude-sonnet-5', label: 'Claude Sonnet 5 · LLM7' });
   }
   if (e.OPENROUTER_API_KEY) {
-    push('auditor', { url: OPENROUTER_URL, key: e.OPENROUTER_API_KEY, model: e.OPENROUTER_CLAUDE_MODEL || 'anthropic/claude-sonnet-5.6', label: 'Claude Sonnet 5.6 · OpenRouter' });
+    push('auditor', { url: OPENROUTER_URL, key: e.OPENROUTER_API_KEY, model: e.OPENROUTER_CLAUDE_MODEL || 'z-ai/glm-5.3:free', label: openRouterLabel(e.OPENROUTER_CLAUDE_MODEL || 'z-ai/glm-5.3:free') });
   }
 
   // 02 反方挑战者（原 Gemini 席位）
@@ -141,7 +120,7 @@ function buildEnvRoutes() {
     push('challenger', { url: LLM7_URL, key: e.LLM7_API_KEY, model: e.LLM7_GEMINI_MODEL || 'gemini-4-neon', label: 'Gemini · LLM7' });
   }
   if (e.OPENROUTER_API_KEY) {
-    push('challenger', { url: OPENROUTER_URL, key: e.OPENROUTER_API_KEY, model: e.OPENROUTER_GEMINI_MODEL || 'google/gemini-4-neon', label: 'Gemini 4 Neon · OpenRouter' });
+    push('challenger', { url: OPENROUTER_URL, key: e.OPENROUTER_API_KEY, model: e.OPENROUTER_GEMINI_MODEL || 'google/gemma-4-31b-it:free', label: openRouterLabel(e.OPENROUTER_GEMINI_MODEL || 'google/gemma-4-31b-it:free') });
   }
 
   // 03 执行工程师（原 Grok / DeepSeek 席位）
@@ -158,7 +137,7 @@ function buildEnvRoutes() {
     push('engineer', { url: COARENA_URL, key: e.COARENA_API_KEY, model: e.COARENA_SEAT3_MODEL || 'deepseek-v4-1-flash-1017', label: 'DeepSeek V4.1 · Coarena' });
   }
   if (e.OPENROUTER_API_KEY) {
-    push('engineer', { url: OPENROUTER_URL, key: e.OPENROUTER_API_KEY, model: e.OPENROUTER_GROK_MODEL || 'x-ai/grok-4.7', label: 'Grok 4.7 · OpenRouter' });
+    push('engineer', { url: OPENROUTER_URL, key: e.OPENROUTER_API_KEY, model: e.OPENROUTER_GROK_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b:free', label: openRouterLabel(e.OPENROUTER_GROK_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b:free') });
   }
 
   // 04 方案架构师 + 仲裁者
@@ -177,7 +156,7 @@ function buildEnvRoutes() {
     gptRoutes.push({ url: AGENTROUTER_URL, key: e.AGENTROUTER_API_KEY, model: e.AGENTROUTER_GPT_MODEL || 'gpt-5.6-sol', label: 'GPT-5.6 Sol · AgentRouter' });
   }
   if (e.OPENROUTER_API_KEY) {
-    gptRoutes.push({ url: OPENROUTER_URL, key: e.OPENROUTER_API_KEY, model: e.OPENROUTER_GPT_MODEL || 'openai/gpt-6.3-astra', label: 'GPT-6.3 Astra · OpenRouter' });
+    gptRoutes.push({ url: OPENROUTER_URL, key: e.OPENROUTER_API_KEY, model: e.OPENROUTER_GPT_MODEL || 'z-ai/glm-5.3:free', label: openRouterLabel(e.OPENROUTER_GPT_MODEL || 'z-ai/glm-5.3:free') });
   }
   if (e.LLM7_API_KEY) {
     gptRoutes.push({ url: LLM7_URL, key: e.LLM7_API_KEY, model: e.LLM7_GPT_MODEL || 'gpt-6.3-astra', label: 'GPT-6.3 Astra · LLM7' });
@@ -186,6 +165,10 @@ function buildEnvRoutes() {
   gptRoutes.forEach((r) => push('judge', r));
 
   return routes;
+}
+
+function openRouterLabel(model) {
+  return String(model).replace(/^[^/]+\//, '').replace(/:free$/, '') + ' · OpenRouter';
 }
 
 function polliGptLabel(model) {
@@ -219,26 +202,6 @@ function configuredFlags() {
   };
 }
 
-function isPrivateHost(host) {
-  const h = String(host || '').toLowerCase();
-  if (h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0' || h === '::1' || h.endsWith('.local')) return true;
-  if (/^(10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h)) return true;
-  return false;
-}
-
-function safeCustomUrl(raw) {
-  try {
-    const u = new URL(raw);
-    if (u.protocol !== 'https:') return '';
-    const h = u.hostname.toLowerCase();
-    if (isPrivateHost(h)) return '';
-    if (!ALLOWED_CUSTOM_HOSTS.includes(h)) return '';
-    return u.toString();
-  } catch (_) {
-    return '';
-  }
-}
-
 async function readJsonBody(req) {
   if (req.body && typeof req.body === 'object') return req.body;
   if (typeof req.body === 'string' && req.body.trim()) return JSON.parse(req.body);
@@ -267,35 +230,72 @@ function stripHtml(html) {
   return s.replace(/\s+/g, ' ').trim();
 }
 
-async function fetchUrlText(rawUrl) {
-  let target = safeCustomUrl(rawUrl);
-  if (!target) {
-    try {
-      const u = new URL(rawUrl);
-      if (u.protocol === 'https:' && !isPrivateHost(u.hostname)) target = u.toString();
-    } catch (_) { target = ''; }
-  }
-  if (!target) return { ok: false, error: '只支持公开的 https 链接' };
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 8000);
-  try {
-    const r = await fetch(target, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; RoundtableFetch/1.0)', 'Accept': 'text/html,application/json,text/plain;q=0.9,*/*;q=0.5' },
-      signal: ctrl.signal,
-      redirect: 'follow'
+// 抓链接只许连公网地址。检查放在 DNS 解析那一步，域名指向内网、跳转到内网都拦得住
+const PRIVATE_NETS = new net.BlockList();
+[['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12],
+  ['192.0.0.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 3]]
+  .forEach(([ip, bits]) => PRIVATE_NETS.addSubnet(ip, bits, 'ipv4'));
+[['::', 128], ['::1', 128], ['64:ff9b::', 96], ['2002::', 16], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8]]
+  .forEach(([ip, bits]) => PRIVATE_NETS.addSubnet(ip, bits, 'ipv6'));
+
+function isPrivateAddress(ip) {
+  return PRIVATE_NETS.check(ip, net.isIP(ip) === 6 ? 'ipv6' : 'ipv4');
+}
+
+function publicLookup(hostname, options, callback) {
+  dns.lookup(hostname, { all: true, family: options.family || 0 }, (err, list) => {
+    if (err) return callback(err);
+    if (!list.length || list.some((a) => isPrivateAddress(a.address))) return callback(new Error('private address'));
+    if (options.all) return callback(null, list);
+    callback(null, list[0].address, list[0].family);
+  });
+}
+
+function getPublicHttps(rawUrl, signal, redirectsLeft) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(rawUrl);
+    const host = u.hostname.replace(/^\[|\]$/g, '');
+    if (u.protocol !== 'https:' || (net.isIP(host) && isPrivateAddress(host))) return reject(new Error('blocked'));
+    const request = https.get(u, {
+      lookup: publicLookup,
+      signal,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; RoundtableFetch/1.0)',
+        'Accept': 'text/html,application/json,text/plain;q=0.9,*/*;q=0.5',
+        'Accept-Encoding': 'identity'
+      }
+    }, (r) => {
+      const status = r.statusCode;
+      if (status >= 300 && status < 400 && r.headers.location) {
+        r.resume();
+        if (!redirectsLeft) return reject(new Error('too many redirects'));
+        return resolve(getPublicHttps(new URL(r.headers.location, u).toString(), signal, redirectsLeft - 1));
+      }
+      const chunks = [];
+      let size = 0;
+      const done = () => resolve({ status, type: String(r.headers['content-type'] || '').toLowerCase(), text: Buffer.concat(chunks).toString('utf8') });
+      r.on('data', (c) => {
+        chunks.push(c);
+        size += c.length;
+        if (size >= 500000) { done(); request.destroy(); }
+      });
+      r.on('end', done);
+      r.on('error', reject);
     });
-    if (!r.ok) return { ok: false, error: '链接返回 HTTP ' + r.status };
-    const ct = (r.headers.get('content-type') || '').toLowerCase();
-    if (!/text|html|json|xml/.test(ct)) return { ok: false, error: '不是文本网页' };
-    const raw = (await r.text()).slice(0, 500000);
-    const titleM = raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-    const isJson = ct.includes('json');
-    const text = isJson ? raw.replace(/\s+/g, ' ').slice(0, 4000) : stripHtml(raw).slice(0, 4000);
+    request.on('error', reject);
+  });
+}
+
+async function fetchUrlText(rawUrl) {
+  try {
+    const r = await getPublicHttps(rawUrl, AbortSignal.timeout(8000), 3);
+    if (r.status < 200 || r.status >= 300) return { ok: false, error: '链接返回 HTTP ' + r.status };
+    if (!/text|html|json|xml/.test(r.type)) return { ok: false, error: '不是文本网页' };
+    const titleM = r.text.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    const text = r.type.includes('json') ? r.text.replace(/\s+/g, ' ').slice(0, 4000) : stripHtml(r.text).slice(0, 4000);
     return { ok: true, title: titleM ? stripHtml(titleM[1]).slice(0, 120) : '', text };
   } catch (e) {
-    return { ok: false, error: '抓取失败或超时' };
-  } finally {
-    clearTimeout(timer);
+    return { ok: false, error: '只支持公开的 https 链接，或抓取超时' };
   }
 }
 
@@ -318,10 +318,6 @@ async function handleChat(req, res, body) {
     }
     const key = p.keyEnv ? String(env[p.keyEnv] || '').trim() : '';
     target = { url: p.url, key, model: body.model, label: body.model };
-  } else if (body.url) {
-    const safe = safeCustomUrl(body.url);
-    if (!safe) return sendJson(res, 403, { ok: false, error: '这个自定义地址不在允许列表里' });
-    target = { url: normalizeChatUrl(safe), key: String(body.apiKey || ''), model: String(body.model || ''), label: body.model || '' };
   }
 
   if (!target || !target.model) return sendJson(res, 400, { ok: false, error: '缺少模型名或线路' });

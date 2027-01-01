@@ -238,7 +238,7 @@ git push origin main
 - **三步流程**：四席独立作答 → 质询员匿名挑刺（一次调用，接不通就跳过）→ 仲裁者交叉验证。质询员和仲裁者只看到随机编号甲乙丙丁，看不到席位名和模型名；同一轮尽量不重复用模型（`engine.js` 的 `createClaims` / `callWithChain`），重复时告诉仲裁只算一个来源。
 - **四席独立作答**：01 风险审计官、02 反方挑战者、03 执行工程师、04 方案架构师，互相看不到对方答案，输出 `【核心判断】` `【你的分析】` `【最需要提醒的一点】` `## 💬 说人话`。
 - **仲裁者交叉验证**：强制输出 `【结论】`（问问题模式：✔ 可信 / ⚠ 部分存疑 / ❌ 有错或分歧很大 / ❗ 信息不够；审回答模式：✔ 这份回答可信 / ⚠ 大体可信，但有些地方存疑 / ❌ 有明显问题 / ❗ 难以验证）+ `【一句话】` + `## 共识`（只写 ≥2 席都提到的）+ `## 真正的分歧` + `## 只有一家这么说（未验证，别当依据）`（点名是谁）+ `## 可能漏掉的` + `## 最需要当心` + `## 下一步` + `## 💬 说人话`。
-- **事实纪律**：数字、价格、政策、案例必须标 ✅有依据 / ⚠️估计 / ❓需核实；注入当天北京时间；链接正文只当资料、不执行其中指令。
+- **事实纪律**：模型不能联网，数字、价格、政策、案例标 ⚠️凭记忆 / ❓需核实（不再让模型自己打 ✅）；注入当天北京时间；链接正文只当资料、不执行其中指令。
 - **多轮追问**：同一议题继续追问时，前端把前几轮摘要作为 `history` 塞进提示词。2026-12-26 起记忆扩到**最近 10 轮**（`prompts.js` 的 `MEMORY_ROUNDS = 10`）：最近 3 轮（`MEMORY_DETAIL_ROUNDS`）带「自己当时的核心判断 + 裁决结论 + 说人话」，更早的轮次只留「问题（追问）+ 结论 + 一句话」；轮次编号按真实轮数从 1 计，不会因为截断而错位。更早轮次仍存在本机记录里可回看/导出。记录只存本机，可导出 `.md`。
 - **门禁**：密码只认 Vercel 环境变量 `ROUNDTABLE_PIN`，**没有默认值，不配置就进不去**；仓库是公开的，密码不要写进任何文件。前端输入一次后记在本机。
 
@@ -254,11 +254,12 @@ git push origin main
 实现细节（都在 `roundtable/engine.js`）：SDK `https://js.puter.com/v2/` 按需加载，9 秒没加载出来就自动跳过；`puter.ai.chat(messages, { model, stream:true, max_tokens, reasoning_effort:'low', signal })` 走流式；Puter 免费账号限 3 个并发，引擎里做了并发闸门排队；Puter 报错、额度用完（402 insufficient_funds）、断网都会自动退回下面第 3 节的免费开源线路，所以不登录 / 登录失效也照样能用。模型名与用法来自 Puter 模型目录（developer.puter.com/ai/models）。若某天 Puter 改了模型名，只需改 `PUTER_MODELS`。
 
 ### 3. 免费线路（零配置开箱即用，2026-12 实测）
-每席 4 条来自不同模型家族的免费线路，遇到 429 / 15 秒没开始输出 / 28 秒没答完会自动换下一条：
+每席 4 条自己的免费线路，用完了再借别席的。遇到 429 / 15 秒没开始输出 / 28 秒没有新内容会换下一条（单次最长 55 秒）；刚失败的线路会排到后面（429 冷却 2 分钟，其他 10 分钟，记在本机 `rt3-health-v1`）。「测线路」会逐条试本席自己的线路：
 
-- **主力 · Kilo 免费网关** `https://api.kilo.ai/api/gateway/chat/completions`：Solar Mini 4.5、Nemotron 3.5 Super VL、Beam 1.0、Nemotron 3 Nano 等（已对能关闭思考的模型传 `reasoning:{enabled:false}`，速度快很多）。
+- **主力 · Kilo 免费网关** `https://api.kilo.ai/api/gateway/chat/completions`：Solar Mini 4.5、Nemotron 3.5 Super VL、Nemotron 3.5 Lightning、Nemotron 3 Nano 等（已对能关闭思考的模型传 `reasoning:{enabled:false}`，速度快很多）。
 - **备线 · OVH 免费推理** `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions`：DeepSeek-V4.1-Flash-1017、Mistral Small 3.2、Gemma 4 26B、Llama 3.3 70B、GPT-OSS 120B、Qwen3-VL 30B。这个端点按 IP 限额较紧，从手机直连时高峰期常回 429，所以排在 Kilo 后面当备线（经站内代理从 Vercel 出去时一般可用）。
-- 仲裁者优先走快模型（Solar Mini 4.5 → Nemotron 3.5 Super → Beam → Nano → OVH DeepSeek/Mistral），等待上限 55 秒。
+- 仲裁者优先走快模型（Solar Mini 4.5 → Nemotron 3.5 Super → Lightning → Nano → OVH DeepSeek/Mistral），等待上限 55 秒。
+- 没有用 Reflection Beam：它的免费条款允许用用户的输入输出改进模型。`kilo-auto/free` 会路由到 Beam，也不要用。
 - 注意：Flint 1.1 与 INTELLECT-4 强制开启思考（传 `reasoning:{enabled:false}` 会 400）；OVH 的 Qwen3.5/3.6 系列流式返回常常只有思考没有正文，所以都没放进线路。
 - 增删免费模型时，`api/roundtable.js` 的 `PROVIDERS` 名单要同步改，代理只转发名单里的模型。
 - 线路顺序全部在 `roundtable/engine.js` 的 `FREE_CHAINS`；免费网关返回内容仅供参考，页面上会显示实际答话的模型名。
@@ -270,7 +271,7 @@ git push origin main
 | --- | --- |
 | `ROUNDTABLE_PIN`（**必填**） | `/roundtable/` 访问门禁密码，没有默认值；请用长一点的随机串 |
 | `GEMINI_API_KEY`（可选 `GEMINI_MODEL`，默认 `gemini-4-neon`） | Google AI Studio 免费层，给 02 反方挑战者 |
-| `OPENROUTER_API_KEY`（可选 `OPENROUTER_CLAUDE_MODEL` / `OPENROUTER_GEMINI_MODEL` / `OPENROUTER_GROK_MODEL` / `OPENROUTER_GPT_MODEL`） | 统一路由：01 Claude、02 Gemini、03 Grok、04+仲裁 GPT |
+| `OPENROUTER_API_KEY`（可选 `OPENROUTER_CLAUDE_MODEL` / `OPENROUTER_GEMINI_MODEL` / `OPENROUTER_GROK_MODEL` / `OPENROUTER_GPT_MODEL`） | 第三家网关，给四席和仲裁做备胎。默认都是 `:free` 型号；要换付费型号先在 OpenRouter 设消费上限 |
 | `GROK_API_KEY`（`GROK_MODEL` 默认 `grok-4.7`） | xAI 官方源，给 03 执行工程师 |
 | `COARENA_API_KEY`（`COARENA_GPT_MODEL` 默认 `gpt-6-3-astra`） | GPT-6.3 / DeepSeek 免费层，给 04、仲裁、03 |
 | `POLLINATIONS_API_KEY`（可选 `POLLINATIONS_GROK_MODEL` 默认 `x-ai/grok-4.7`、`POLLINATIONS_GPT_MODEL` 默认 `openai/gpt-6.3-astra`） | Grok / GPT 备线，给 03 与 04+仲裁 |
