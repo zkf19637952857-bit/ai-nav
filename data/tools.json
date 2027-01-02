@@ -1,5 +1,5 @@
 [
- {"id":"system-duo","title":"System Duo","subtitle":"快慢双系统免费API","category":"free-api","categoryLabel":"免费额度","featured":true,"date":"2027-01-02","tags":[{"label":"免费Key","tone":"ok"},{"label":"OpenAI兼容","tone":"info"}],"summary":"System One毫秒级决策，System Two路由开源模型；免费Key用OpenAI SDK接入，base_url填https://app.vllm-sr.ai/v1。","note":"改对版：官方站app.vllm-sr.ai；免费Key供研究、只显示一次，额度以官网为准。","actions":[{"label":"官网领免费Key","href":"https://app.vllm-sr.ai/","primary":true,"external":true},{"label":"GitHub","href":"https://github.com/vllm-project/semantic-router","external":true}]},
+ {"id":"system-duo","title":"System Duo","subtitle":"快慢双系统免费API","category":"free-api","categoryLabel":"免费额度","featured":true,"date":"2027-01-02","tags":[{"label":"免费Key","tone":"ok"},{"label":"OpenAI兼容","tone":"info"},{"label":"仅限研究·禁商用","tone":"warn"},{"label":"请求全保存","tone":"warn"}],"summary":"System One毫秒级决策，System Two路由开源模型；免费Key用OpenAI SDK接入，base_url填https://app.vllm-sr.ai/v1，模型名填vllm-sr/auto。","note":"改对版：官方站app.vllm-sr.ai；免费Key只显示一次。多开（多账号/多Key）不增加额度；仅限研究用途，禁止商用；全部请求会被保存，勿发送敏感信息，额度以官网为准。","actions":[{"label":"官网领免费Key","href":"https://app.vllm-sr.ai/","primary":true,"external":true},{"label":"GitHub","href":"https://github.com/vllm-project/semantic-router","external":true}]},
   {
     "id": "roundtable",
     "title": "AI 圆桌计划（网页版）",
